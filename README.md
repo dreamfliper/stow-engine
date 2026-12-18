@@ -4,13 +4,15 @@ The merge engine of Stow, a local-first task manager in the manner of Things. Ev
 works without a server. What a device shows is a pure function of the set of changes it has delivered: arrival
 order, batching and transport do not change it.
 
-This repository holds the engine and the schema Stow runs on it. The app, its SQLite store and its relay are
-not here.
+This repository holds the engine, the schema Stow runs on it, and an optional relay that devices can sync
+through. The app and its SQLite store are not here.
 
 | Crate | What it is |
 |---|---|
 | `crates/engine` (`stow-engine`) | The engine, generic over a `Schema`. Pure and in memory: no I/O, no threads, no clock read. Depends on `serde_json` and `sha2`. |
 | `crates/todo` (`stow-todo`) | Stow's to-do schema: the registers of tasks, projects, areas, tags and checklist items, and the projection that reads the merged state. It is the schema the conformance vectors are written in. |
+| `crates/relay` (`stow-relay`) | An optional store-and-forward relay: HTTP and a WebSocket on SQLite. It checks a change's envelope and never reads its body. Replicas work without it. |
+| `crates/relay-conformance` | A black-box suite over a relay's base URL. It does not depend on `stow-relay`, so it can judge any relay. |
 
 ## What the engine does
 
@@ -59,6 +61,8 @@ cargo test
   pure functions (clock, fractional keys, diff3, derived ids, the text graph) and merge vectors (replicas, steps
   over three simulated transports, the expected projection and canonical state). `conformance/README.md` has the
   format; the Rust runner is `crates/todo/tests/conformance.rs`.
+- `crates/relay/tests` runs the relay over real HTTP on 127.0.0.1, and `crates/relay-conformance` runs its
+  black-box suite against the relay's binary (it builds it first). Both listen only on loopback.
 - `batch` in the engine is a second, from-scratch computation of the state and of the text partition that shares
   no code with the incremental path. Stow's property tests compare the two on random histories; those tests need
   Stow's store and are not in this repository.

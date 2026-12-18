@@ -1,0 +1,695 @@
+[
+  {
+    "step": "anonymous status",
+    "status": 200,
+    "body": {
+      "server_time": "<time>"
+    }
+  },
+  {
+    "step": "unknown path",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "<message>"
+      },
+      "server_time": "<time>"
+    }
+  },
+  {
+    "step": "pair A",
+    "status": 200,
+    "body": {
+      "device_token": "<token>",
+      "token_id": "<token#1>",
+      "server_time": "<time>",
+      "relay_id": "<relay_id>"
+    }
+  },
+  {
+    "step": "pair A again",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "PAIRING_INVALID",
+        "message": "<message>"
+      },
+      "server_time": "<time>"
+    }
+  },
+  {
+    "step": "pair B",
+    "status": 200,
+    "body": {
+      "device_token": "<token>",
+      "token_id": "<token#2>",
+      "server_time": "<time>",
+      "relay_id": "<relay_id>"
+    }
+  },
+  {
+    "step": "pair B again",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "PAIRING_INVALID",
+        "message": "<message>"
+      },
+      "server_time": "<time>"
+    }
+  },
+  {
+    "step": "A status",
+    "status": 200,
+    "body": {
+      "min_client": "0.1.0",
+      "limits": [
+        "body_bytes",
+        "deps",
+        "pull_bytes",
+        "pull_changes",
+        "push_bytes",
+        "push_changes",
+        "rate_burst",
+        "rate_per_sec",
+        "snapshot_bytes"
+      ],
+      "usage_bytes": "<bytes>",
+      "quota_bytes": "<bytes>",
+      "quota_warning": false,
+      "server_time": "<time>",
+      "relay_id": "<relay_id>"
+    }
+  },
+  {
+    "step": "A pushes a1@4-5 (a gap)",
+    "status": 200,
+    "body": {
+      "results": [
+        {
+          "cid": "bd864f0c75dbbd72c8790341fdc8e3a1",
+          "status": "stored"
+        },
+        {
+          "cid": "b8c2a9054e146ec05a59773204bff9d6",
+          "status": "stored"
+        }
+      ],
+      "server_time": "<time>",
+      "relay_id": "<relay_id>"
+    }
+  },
+  {
+    "step": "A summary",
+    "status": 200,
+    "body": {
+      "chains": [],
+      "snapshots": [],
+      "server_time": "<time>",
+      "relay_id": "<relay_id>"
+    }
+  },
+  {
+    "step": "A pushes a1@1-3, a duplicate, rejections",
+    "status": 200,
+    "body": {
+      "results": [
+        {
+          "cid": "a04c448046a11d37ff4c118398c7055e",
+          "status": "stored"
+        },
+        {
+          "cid": "1fcf1a1dffcb7d87d7b181e70717d726",
+          "status": "stored"
+        },
+        {
+          "cid": "ecc9c09944d881eca015f2917eef3baa",
+          "status": "stored"
+        },
+        {
+          "cid": "a04c448046a11d37ff4c118398c7055e",
+          "status": "duplicate"
+        },
+        {
+          "cid": "00000000000000000000000000000000",
+          "status": "rejected",
+          "error": "CID_MISMATCH",
+          "message": "<message>"
+        },
+        {
+          "cid": "d3e725f6c08278bad2f9288e3e275e5e",
+          "status": "rejected",
+          "error": "BAD_ENVELOPE",
+          "message": "<message>"
+        },
+        {
+          "cid": null,
+          "status": "rejected",
+          "error": "BAD_ENVELOPE",
+          "message": "<message>"
+        }
+      ],
+      "server_time": "<time>",
+      "relay_id": "<relay_id>"
+    }
+  },
+  {
+    "step": "B summary",
+    "status": 200,
+    "body": {
+      "chains": [
+        [
+          "00000000000000a1",
+          5,
+          "b8c2a9054e146ec05a59773204bff9d6"
+        ]
+      ],
+      "snapshots": [],
+      "server_time": "<time>",
+      "relay_id": "<relay_id>"
+    }
+  },
+  {
+    "step": "B pull page 1",
+    "status": 200,
+    "body": {
+      "changes": [
+        {
+          "body": "MDAwMDAwMDAwMDAwMDBhMS0x",
+          "cid": "a04c448046a11d37ff4c118398c7055e",
+          "deps": [],
+          "device": "00000000000000a1",
+          "dseq": 1,
+          "enc": "aead-v1+json-v1",
+          "hlc": "01a1dc74bb01-0000-00000000000000a1",
+          "prev": null,
+          "v": 1
+        },
+        {
+          "body": "MDAwMDAwMDAwMDAwMDBhMS0y",
+          "cid": "1fcf1a1dffcb7d87d7b181e70717d726",
+          "deps": [],
+          "device": "00000000000000a1",
+          "dseq": 2,
+          "enc": "aead-v1+json-v1",
+          "hlc": "01a1dc74bb02-0000-00000000000000a1",
+          "prev": "a04c448046a11d37ff4c118398c7055e",
+          "v": 1
+        }
+      ],
+      "page": "<page#1>",
+      "relay_id": "<relay_id>",
+      "server_time": "<time>"
+    }
+  },
+  {
+    "step": "B pull page 2",
+    "status": 200,
+    "body": {
+      "changes": [
+        {
+          "body": "MDAwMDAwMDAwMDAwMDBhMS0z",
+          "cid": "ecc9c09944d881eca015f2917eef3baa",
+          "deps": [],
+          "device": "00000000000000a1",
+          "dseq": 3,
+          "enc": "aead-v1+json-v1",
+          "hlc": "01a1dc74bb03-0000-00000000000000a1",
+          "prev": "1fcf1a1dffcb7d87d7b181e70717d726",
+          "v": 1
+        },
+        {
+          "body": "MDAwMDAwMDAwMDAwMDBhMS00",
+          "cid": "bd864f0c75dbbd72c8790341fdc8e3a1",
+          "deps": [],
+          "device": "00000000000000a1",
+          "dseq": 4,
+          "enc": "aead-v1+json-v1",
+          "hlc": "01a1dc74bb04-0000-00000000000000a1",
+          "prev": "ecc9c09944d881eca015f2917eef3baa",
+          "v": 1
+        }
+      ],
+      "page": "<page#2>",
+      "relay_id": "<relay_id>",
+      "server_time": "<time>"
+    }
+  },
+  {
+    "step": "B pull page 3",
+    "status": 200,
+    "body": {
+      "changes": [
+        {
+          "body": "MDAwMDAwMDAwMDAwMDBhMS01",
+          "cid": "b8c2a9054e146ec05a59773204bff9d6",
+          "deps": [],
+          "device": "00000000000000a1",
+          "dseq": 5,
+          "enc": "aead-v1+json-v1",
+          "hlc": "01a1dc74bb05-0000-00000000000000a1",
+          "prev": "bd864f0c75dbbd72c8790341fdc8e3a1",
+          "v": 1
+        }
+      ],
+      "page": null,
+      "relay_id": "<relay_id>",
+      "server_time": "<time>"
+    }
+  },
+  {
+    "step": "B pushes b2@1-2",
+    "status": 200,
+    "body": {
+      "results": [
+        {
+          "cid": "0cda2f1f1569004eb5e25154d0771c70",
+          "status": "stored"
+        },
+        {
+          "cid": "2e5e54dd05751cc2f859a80d0510e8cd",
+          "status": "stored"
+        }
+      ],
+      "server_time": "<time>",
+      "relay_id": "<relay_id>"
+    }
+  },
+  {
+    "step": "A pulls since a1@5",
+    "status": 200,
+    "body": {
+      "changes": [
+        {
+          "body": "MDAwMDAwMDAwMDAwMDBiMi0x",
+          "cid": "0cda2f1f1569004eb5e25154d0771c70",
+          "deps": [],
+          "device": "00000000000000b2",
+          "dseq": 1,
+          "enc": "aead-v1+json-v1",
+          "hlc": "01a1dc74bb01-0000-00000000000000b2",
+          "prev": null,
+          "v": 1
+        },
+        {
+          "body": "MDAwMDAwMDAwMDAwMDBiMi0y",
+          "cid": "2e5e54dd05751cc2f859a80d0510e8cd",
+          "deps": [],
+          "device": "00000000000000b2",
+          "dseq": 2,
+          "enc": "aead-v1+json-v1",
+          "hlc": "01a1dc74bb02-0000-00000000000000b2",
+          "prev": "0cda2f1f1569004eb5e25154d0771c70",
+          "v": 1
+        }
+      ],
+      "page": null,
+      "relay_id": "<relay_id>",
+      "server_time": "<time>"
+    }
+  },
+  {
+    "step": "A puts a snapshot",
+    "status": 200,
+    "body": {
+      "id": "<snapshot#1>",
+      "status": "stored",
+      "server_time": "<time>",
+      "relay_id": "<relay_id>"
+    }
+  },
+  {
+    "step": "A puts it again",
+    "status": 200,
+    "body": {
+      "id": "<snapshot#1>",
+      "status": "duplicate",
+      "server_time": "<time>",
+      "relay_id": "<relay_id>"
+    }
+  },
+  {
+    "step": "A puts a wrong hash",
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "SHA256_MISMATCH",
+        "message": "<message>"
+      },
+      "server_time": "<time>"
+    }
+  },
+  {
+    "step": "B summary with a snapshot",
+    "status": 200,
+    "body": {
+      "chains": [
+        [
+          "00000000000000a1",
+          5,
+          "b8c2a9054e146ec05a59773204bff9d6"
+        ],
+        [
+          "00000000000000b2",
+          2,
+          "2e5e54dd05751cc2f859a80d0510e8cd"
+        ]
+      ],
+      "snapshots": [
+        {
+          "id": "<snapshot#1>",
+          "covers": [
+            [
+              "00000000000000a1",
+              3,
+              "ecc9c09944d881eca015f2917eef3baa"
+            ]
+          ],
+          "enc": "json-v1",
+          "size": 20,
+          "sha256": "ccbccbc3a65dfe0bd54a07b238eed98b9806ce9c577fa779d5db820aaa96f53f",
+          "by": "00000000000000a1",
+          "created_at": "<time>"
+        }
+      ],
+      "server_time": "<time>",
+      "relay_id": "<relay_id>"
+    }
+  },
+  {
+    "step": "B gets the snapshot",
+    "status": 200,
+    "body": {
+      "id": "<snapshot#1>",
+      "covers": [
+        [
+          "00000000000000a1",
+          3,
+          "ecc9c09944d881eca015f2917eef3baa"
+        ]
+      ],
+      "enc": "json-v1",
+      "body": "c3RhdGUgYXQgYTFAMw==",
+      "sha256": "ccbccbc3a65dfe0bd54a07b238eed98b9806ce9c577fa779d5db820aaa96f53f",
+      "size": 20,
+      "by": "00000000000000a1",
+      "created_at": "<time>",
+      "server_time": "<time>",
+      "relay_id": "<relay_id>"
+    }
+  },
+  {
+    "step": "A compacts a1@1-2",
+    "status": 200,
+    "body": {
+      "pruned": 2,
+      "pruned_bytes": "<bytes>",
+      "snapshots_dropped": 0,
+      "stored": 5,
+      "known": 7,
+      "server_time": "<time>",
+      "relay_id": "<relay_id>"
+    }
+  },
+  {
+    "step": "A compacts again",
+    "status": 200,
+    "body": {
+      "pruned": 0,
+      "pruned_bytes": "<bytes>",
+      "snapshots_dropped": 0,
+      "stored": 5,
+      "known": 7,
+      "server_time": "<time>",
+      "relay_id": "<relay_id>"
+    }
+  },
+  {
+    "step": "A pulls everything",
+    "status": 200,
+    "body": {
+      "changes": [
+        {
+          "body": "MDAwMDAwMDAwMDAwMDBhMS0z",
+          "cid": "ecc9c09944d881eca015f2917eef3baa",
+          "deps": [],
+          "device": "00000000000000a1",
+          "dseq": 3,
+          "enc": "aead-v1+json-v1",
+          "hlc": "01a1dc74bb03-0000-00000000000000a1",
+          "prev": "1fcf1a1dffcb7d87d7b181e70717d726",
+          "v": 1
+        },
+        {
+          "body": "MDAwMDAwMDAwMDAwMDBhMS00",
+          "cid": "bd864f0c75dbbd72c8790341fdc8e3a1",
+          "deps": [],
+          "device": "00000000000000a1",
+          "dseq": 4,
+          "enc": "aead-v1+json-v1",
+          "hlc": "01a1dc74bb04-0000-00000000000000a1",
+          "prev": "ecc9c09944d881eca015f2917eef3baa",
+          "v": 1
+        },
+        {
+          "body": "MDAwMDAwMDAwMDAwMDBhMS01",
+          "cid": "b8c2a9054e146ec05a59773204bff9d6",
+          "deps": [],
+          "device": "00000000000000a1",
+          "dseq": 5,
+          "enc": "aead-v1+json-v1",
+          "hlc": "01a1dc74bb05-0000-00000000000000a1",
+          "prev": "bd864f0c75dbbd72c8790341fdc8e3a1",
+          "v": 1
+        },
+        {
+          "body": "MDAwMDAwMDAwMDAwMDBiMi0x",
+          "cid": "0cda2f1f1569004eb5e25154d0771c70",
+          "deps": [],
+          "device": "00000000000000b2",
+          "dseq": 1,
+          "enc": "aead-v1+json-v1",
+          "hlc": "01a1dc74bb01-0000-00000000000000b2",
+          "prev": null,
+          "v": 1
+        },
+        {
+          "body": "MDAwMDAwMDAwMDAwMDBiMi0y",
+          "cid": "2e5e54dd05751cc2f859a80d0510e8cd",
+          "deps": [],
+          "device": "00000000000000b2",
+          "dseq": 2,
+          "enc": "aead-v1+json-v1",
+          "hlc": "01a1dc74bb02-0000-00000000000000b2",
+          "prev": "0cda2f1f1569004eb5e25154d0771c70",
+          "v": 1
+        }
+      ],
+      "page": null,
+      "relay_id": "<relay_id>",
+      "server_time": "<time>"
+    }
+  },
+  {
+    "step": "A summary after compaction",
+    "status": 200,
+    "body": {
+      "chains": [
+        [
+          "00000000000000a1",
+          5,
+          "b8c2a9054e146ec05a59773204bff9d6"
+        ],
+        [
+          "00000000000000b2",
+          2,
+          "2e5e54dd05751cc2f859a80d0510e8cd"
+        ]
+      ],
+      "snapshots": [
+        {
+          "id": "<snapshot#1>",
+          "covers": [
+            [
+              "00000000000000a1",
+              3,
+              "ecc9c09944d881eca015f2917eef3baa"
+            ]
+          ],
+          "enc": "json-v1",
+          "size": 20,
+          "sha256": "ccbccbc3a65dfe0bd54a07b238eed98b9806ce9c577fa779d5db820aaa96f53f",
+          "by": "00000000000000a1",
+          "created_at": "<time>"
+        }
+      ],
+      "server_time": "<time>",
+      "relay_id": "<relay_id>"
+    }
+  },
+  {
+    "step": "A state hash",
+    "status": 200,
+    "body": {
+      "mismatch": false,
+      "server_time": "<time>",
+      "relay_id": "<relay_id>"
+    }
+  },
+  {
+    "step": "B state hash differs",
+    "status": 200,
+    "body": {
+      "mismatch": true,
+      "server_time": "<time>",
+      "relay_id": "<relay_id>"
+    }
+  },
+  {
+    "step": "A devices",
+    "status": 200,
+    "body": {
+      "devices": [
+        {
+          "token_id": "<token#1>",
+          "device_id": "00000000000000a1",
+          "name": "A",
+          "client_version": "0.1.0",
+          "created_at": "<time>",
+          "last_seen_at": "<time>",
+          "revoked_at": null,
+          "current": true
+        },
+        {
+          "token_id": "<token#2>",
+          "device_id": "00000000000000b2",
+          "name": "B",
+          "client_version": "0.1.0",
+          "created_at": "<time>",
+          "last_seen_at": "<time>",
+          "revoked_at": null,
+          "current": false
+        }
+      ],
+      "server_time": "<time>",
+      "relay_id": "<relay_id>"
+    }
+  },
+  {
+    "step": "A tries to revoke B",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "NOT_THIS_DEVICE",
+        "message": "<message>"
+      },
+      "server_time": "<time>"
+    }
+  },
+  {
+    "step": "B revokes itself",
+    "status": 200,
+    "body": {
+      "revoked": true,
+      "server_time": "<time>",
+      "relay_id": "<relay_id>"
+    }
+  },
+  {
+    "step": "B summary after revocation",
+    "status": 401,
+    "body": {
+      "error": {
+        "code": "AUTH",
+        "message": "<message>"
+      },
+      "server_time": "<time>"
+    }
+  },
+  {
+    "step": "A tries to revoke B again",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "NOT_THIS_DEVICE",
+        "message": "<message>"
+      },
+      "server_time": "<time>"
+    }
+  },
+  {
+    "step": "A tries to revoke an unknown token",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "NOT_THIS_DEVICE",
+        "message": "<message>"
+      },
+      "server_time": "<time>"
+    }
+  },
+  {
+    "step": "A devices after revocation",
+    "status": 200,
+    "body": {
+      "devices": [
+        {
+          "token_id": "<token#1>",
+          "device_id": "00000000000000a1",
+          "name": "A",
+          "client_version": "0.1.0",
+          "created_at": "<time>",
+          "last_seen_at": "<time>",
+          "revoked_at": null,
+          "current": true
+        },
+        {
+          "token_id": "<token#2>",
+          "device_id": "00000000000000b2",
+          "name": "B",
+          "client_version": "0.1.0",
+          "created_at": "<time>",
+          "last_seen_at": "<time>",
+          "revoked_at": "<time>",
+          "current": false
+        }
+      ],
+      "server_time": "<time>",
+      "relay_id": "<relay_id>"
+    }
+  },
+  {
+    "step": "A gets an unknown snapshot",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "<message>"
+      },
+      "server_time": "<time>"
+    }
+  },
+  {
+    "step": "A pulls with limit 0",
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "BAD_REQUEST",
+        "message": "<message>"
+      },
+      "server_time": "<time>"
+    }
+  },
+  {
+    "step": "A pushes 201 changes",
+    "status": 413,
+    "body": {
+      "error": {
+        "code": "PAYLOAD_TOO_LARGE",
+        "message": "<message>"
+      },
+      "server_time": "<time>"
+    }
+  }
+]

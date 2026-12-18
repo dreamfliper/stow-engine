@@ -1,6 +1,6 @@
 # Stow sync: the merge engine and the to-do projection
 
-This is an extract of the design document of Stow's sync. Section numbers are those of the full document, so they have gaps. The sections about the app's store and its operations, the file format and migration, the relay server and what the UI shows are not included.
+This is an extract of the design document of Stow's sync. Section numbers are those of the full document, so they have gaps. The relay server (§13) is included, as far as the relay and its conformance suite in this repository need it. Not included: the app's store and its operations, the file format and migration, the hosting and deployment of a relay, and what the UI shows.
 
 Rule ids defined here: **SY-n** (sync), **TX-n** (text graph), **SP-n** (split), **FK-n** (keys), **GC-n** (collection), **RP-n** (repairs), **P-n** (properties). Other prefixes that appear (for example TR, OR, CK, SC, SB, CV, TG, LS, SE, RO, IO, FS, BK) are rules of other documents of the app, which are not included.
 
@@ -519,6 +519,109 @@ A snapshot = `{covers: delivered summary, state: the replica's state plus chains
 
 ---
 
+## 13. Relay server
+
+### 13.1 Role
+
+An always-on peer for one account. It stores every change it is given (keyed by `cid`, indexed by `(device, dseq)`) and returns what a caller's summary lacks. It never parses `body`, never orders, never refuses a well-formed change, and its loss loses nothing that a device holds.
+
+### 13.2 Endpoints (JSON over HTTPS; plain HTTP only for LAN hosts)
+
+Every JSON response carries `server_time` (used by §17). Responses to an authenticated caller, and a successful `POST /v1/devices`, also carry `relay_id` (a random id made at first start, for display only); the unauthenticated `status`, `/healthz` and errors carry `server_time` only. Errors are `{error: {code, message}, server_time}` with HTTP 400 `BAD_REQUEST`, 400 `SHA256_MISMATCH` (a snapshot's `sha256` does not match its `body`), 401 `AUTH`, 403 `PAIRING_INVALID`, 403 `NOT_THIS_DEVICE`, 404 `NOT_FOUND`, 413 `PAYLOAD_TOO_LARGE`, 426 `HTTPS_REQUIRED`, 429 `RATE_LIMITED`, 500 `INTERNAL`. The sign-in routes of relay-do add their own (below, "Sign-in"). Every error carries that envelope; the Rust relay still answers a wrong method (405) and a path id that is not an integer (400) without the JSON body, a known deviation the client never meets because it sends neither.
+
+| Method and path | Request | Response | Errors |
+|---|---|---|---|
+| `POST /v1/devices` | `{pairing_code, device_id, name, client_version?}` | `{device_token, token_id, account_id, relay_id}`; `token_id` (an integer) names the token in the device list and in `DELETE /v1/devices/{token id}`, and the client requires it | `BAD_REQUEST`, `PAIRING_INVALID`, `RATE_LIMITED` |
+| `GET /v1/status` | - | `{server_time, relay_id, limits, min_client, usage_bytes, quota_bytes, quota_warning}` (also without auth: only `server_time`, as the health check) | `AUTH` |
+| `GET /v1/summary` | - | `{chains: [[device, dseq, cid], …tips], snapshots: [{id, covers, enc, size, sha256, by, created_at}]}` | `AUTH` |
+| `POST /v1/pull` | `{have: [[device, dseq, cid], …], page: token or null, limit ≤ 1000}` | `{changes: [envelope], page: token or null}` ≤ 8 MiB per page, in `(device, dseq, cid)` order (paging only, no meaning) | `AUTH` |
+| `POST /v1/push` | `{changes: [envelope]}` ≤ 200, ≤ 4 MiB | `{results: [{cid, status: "stored" or "duplicate" or "rejected", error?}]}` | per change: `BAD_ENVELOPE`, `CID_MISMATCH`, `TOO_LARGE`; whole request: `AUTH`, `RATE_LIMITED`, `PAYLOAD_TOO_LARGE` |
+| `PUT /v1/snapshots`, `GET /v1/snapshots/{id}` | `{covers, enc, body, sha256}` ≤ 64 MiB | `{id, status: "stored" or "duplicate"}`; the snapshot `{id, covers, enc, body, sha256, size, by, created_at}` | `BAD_REQUEST`, `SHA256_MISMATCH`, `PAYLOAD_TOO_LARGE`; `NOT_FOUND` |
+| `GET /v1/ws` | WebSocket, `Authorization` header | `{"type":"poke"}` after another device stored something (a push with at least one new change, or a new snapshot); ping 30 s; closed after 90 s silent. The client sends the text `ping` every 30 s (a relay may answer `pong`; the client ignores it) and reconnects when nothing at all, a protocol ping included, arrived for 75 s | `AUTH` (before the upgrade) |
+| `POST /v1/state-hash` (optional) | `{covers_sha256, state_sha256}` | `{mismatch: bool}` against other devices' posts with the same `covers_sha256` | |
+| `GET /v1/devices`, `DELETE /v1/devices/{token id}` | - | `{devices: [{token_id, device_id, name, client_version, created_at, last_seen_at, revoked_at, current}]}`; revoke: a token revokes only itself (Disconnect), `{revoked: true}` | `AUTH`; 403 `NOT_THIS_DEVICE` for any other id, known or not (never a 401, which the client reads as its own revocation); another device is removed by the operator (`/v1/admin/devices/{token id}`) or, on relay-do, by the gated `POST /v1/account/remove-device` |
+| `GET /v1/auth/google/start`, `GET /v1/auth/google/callback`, `POST /v1/login`, `POST /v1/account/remove-device`, `POST /v1/account/delete`, `GET /v1/account/deletions/{receipt}` *(relay-do only)* | below, "Sign-in" | | the Rust relay answers 404 |
+| `GET /healthz` | - | `{ok, server_time}` after a database read; no auth (the container health check) | |
+| `POST /v1/admin/pairing-codes`, `GET /v1/admin/devices`, `DELETE /v1/admin/devices/{token id}` | admin token | `{code, expires_at}`; the device list; revoke | `AUTH` |
+
+- The pull computes, per device `D` it holds: changes not in the `prev`-closure of the caller's `have` tips for `D`. That is set difference only, and it works across forks.
+- The relay needs no epoch, no `CURSOR_AHEAD` and no reseed. A relay restored from an older backup reports a smaller summary, and devices push what it lacks (§15.4).
+- The WebSocket only notifies. Data moves over HTTP (one data path to test).
+- The Rust relay (`crates/relay`):
+  - **`v`**: the relay stores only `v: 1` envelopes (`BAD_ENVELOPE` otherwise). It cannot check the `cid` of an envelope version it does not know, so §16's "hold and forward unknown `v`" applies to replicas, not to the relay; a new `v` needs a relay upgrade (and a `min_client` bump).
+  - **Pull paging**: the page token is the last returned `(device, dseq, cid)` (`"<device>:<dseq>:<cid>"`); the next page continues strictly after it. A change stored meanwhile with a smaller key is not in this pull and comes at the next exchange (anti-entropy is idempotent). `limit` above 1000 is clamped; a page holds at most 8 MiB of envelopes but always at least one.
+  - **Out-of-order chains**: a change whose `prev` is not stored is stored and returned by `pull`, but not advertised in `summary` (the §12.4 gap rule). *(A stored snapshot's `covers` tips anchor a chain: what lies below them reaches a peer through the snapshot, which the exchange joins before it pulls, so it is not a gap. Without the anchors, a device whose first changes were pruned before it ever paired, so that only its snapshot carries them, never had its chain advertised, and no device could see the relay holding its changes.)*
+  - **`POST /v1/compact`**: `{snapshot: id, upto: [[device, dseq, cid], …], supersedes?: [id, …]}` → `{pruned, pruned_bytes, snapshots_dropped, stored, known}`; 404 for an unknown snapshot. The relay drops the envelopes of the changes in both the snapshot's `covers` closure and `upto`'s, keeping their headers (`pruned_changes`, §13.5), so summaries and pulls stay exact; `pull` never sends a pruned change (the caller joins the snapshot). It also drops the snapshots the caller names in `supersedes` and those whose every `covers` tip it can see inside the new snapshot's closure (its own headers may be missing for changes a device pruned before pushing them). Nothing else is ever deleted.
+  - **Push**: per-change results in request order; the same `cid` twice in one request is `stored` then `duplicate`. Over 200 changes or over 4 MiB is a whole-request 413 (a body up to 8 MiB over the limit is read and discarded first, so the client gets the 413 instead of a broken pipe; only the first `limit` bytes are ever buffered).
+  - **Snapshots**: `sha256` is the hex SHA-256 of the `body` string's UTF-8 bytes (the relay never decodes the body); an identical `{covers, sha256}` returns the existing id with `status: "duplicate"`.
+  - **WebSocket**: authenticated before the upgrade; closed on revocation, when the same token opens a newer connection (one per device), after `ws_idle` without any frame from the client, and at shutdown. A dropped event (broadcast lag) re-checks the token, then sends a poke. The text `ping` from a client is answered with the text `pong` and counts as a frame from it; the relay sends no other text but the poke. This is the heartbeat the Durable Objects relay (relay-do) answers too, which cannot send protocol pings; the client sends the text `ping` every 30 s, ignores `pong`, and reconnects after 75 s in which nothing arrived. Client frames and messages are limited to 64 KiB (the client sends only pongs, the text `ping` and its close); a larger one closes the connection.
+  - **LAN rule**: with `STOW_RELAY_PLAIN_HTTP=lan` (the default) a request whose `Host` is not loopback, RFC 1918, 100.64.0.0/10, link-local, IPv6 ULA / link-local, `localhost` or `*.local` is refused with 426 `HTTPS_REQUIRED`, unless `X-Forwarded-Proto: https` says a TLS proxy terminated it. The client applies the same rule before it sends its token: `stow_engine::lan::plain_http_allowed` (the relay re-exports it), checked when the relay URL is parsed, so a refused URL sends nothing at all. 100.64.0.0/10 is included for VPNs that use it. On the relay this is a tripwire against an accidental internet exposure, **not** an access control: `Host` and `X-Forwarded-Proto` are set by the caller.
+  - **Conformance**: `crates/relay-conformance/` is the black-box suite every relay implementation passes, over a base URL; its README lists which values are contract and which are one relay's choice (ids are integers but their values are not; a device token is an opaque string of 1-256 characters; a page token is an opaque string). The Rust relay's test-only limit overrides (`STOW_RELAY_TEST_*`, loopback only) are listed in `crates/relay/README.md`.
+
+#### Sign-in (relay-do only)
+
+Sign-in with Google belongs to another relay implementation, relay-do (on Cloudflare Durable Objects), which is not published. **The Rust relay in this repository has no sign-in: it answers 404 on every route below.** The routes are described here only as far as the conformance suite tests them (`crates/relay-conformance/tests/login.rs`, capability `login`). Sign-in yields the ordinary device token of the account's space; Google is reached once per sign-in and never during sync. Sign-up is closed: only an identity on the relay's allowlist signs in. Linking a second identity to an account is not built.
+
+| Method and path | Request | Response | Errors |
+|---|---|---|---|
+| `GET /v1/auth/google/start?c&a&p` | `c`: the app's PKCE challenge; `a`: the app's state; `p`: `login` (default) or `manage` | 302 to Google's authorization endpoint | 400 for a malformed `c`, `a` or `p` |
+| `GET /v1/auth/google/callback?state&code` (or `?state&error`) | Google's redirect | when Google's answer checks out and the address is on the allowlist, a login code; 302 to `stow-auth://signed-in?code&a&email` | 302 to `stow-auth://signed-in?error&a` with `CANCELLED` (the person cancelled at Google), `LOGIN_FAILED` (the exchange or a claim failed, an unverified address), `SIGNUP_CLOSED` (not on the allowlist), `NO_ACCOUNT` (`manage` for a subject with no account), `ACCOUNT_DELETING`, `RATE_LIMITED`, `UNAVAILABLE` |
+| `POST /v1/login` | `{login_code, verifier, device_id, name, client_version?}` (at most 4 KiB) | `{device_token, token_id, account_id, space, new_account, received_data, relay_id}`: a new account and space at the first login of a subject, the account's space after; `received_data`: whether the space ever stored a change or a snapshot (the client's upload prompt) | 400 `BAD_REQUEST` (the device fields as for pairing; the verifier 43 to 128 unreserved characters); 413; 403 `LOGIN_INVALID` (forged, expired, unknown, spent, another verifier, a `manage` code, a code reserved by another device); 403 `ACCOUNT_DELETING`, 403 `SIGNUP_CLOSED`; 429 `RATE_LIMITED` (new spaces per day); 410 `SPACE_DELETED` (a login racing its account's deletion) |
+| `POST /v1/account/remove-device` | bearer: a device of the space; `{login_code, verifier, token_id}` with a `manage` code | revokes `token_id` in the bearer's space, closes its sockets; `{revoked: true, relay_id}` | 401 `AUTH` (the bearer); 400, 413; 403 `LOGIN_INVALID`, `NOT_A_MEMBER` (the code's account has no membership in the bearer's space), `ACCOUNT_DELETING`; 404 `NOT_FOUND` (no such token in the space; the code is spent) |
+| `POST /v1/account/delete` | bearer: a device of the space; `{login_code, verifier}` with a `manage` code | `{deletion: {id, state: "pending" or "done", started_at, done_at}}`; `id` is a receipt (36 symbols) | as remove-device, without `NOT_FOUND` |
+| `GET /v1/account/deletions/{receipt}` | no token | `{deletion: {id, state, started_at, done_at}}` | 404 `NOT_FOUND` (a forged receipt is refused by its MAC, reaching nothing) |
+
+- **Login codes** use the pairing alphabet and carry a MAC, so a forged code is refused; they live 60 s and are spent by their first use. A code is compared ignoring case, spaces and dashes.
+- **Retrying a login.** A login that failed after its code was reserved for this device is retried with the same code by the same device and gets the same space and the same token; another device cannot take a reserved code.
+- **Gated routes** need a fresh `manage` code (the person signs in again) of an account that has a membership in the bearer's space, and the bearer's token itself. The code is spent by the check.
+- **Account deletion.** The account's sign-ins are refused from the start of the deletion. The space is wiped and every socket closed (4001). A wiped space refuses everything: its tokens are 401, its pairing codes (operator ones included) 403, and nothing recreates it. A later sign-in of the same Google account is a new account with a new space.
+- The operator's offline pairing codes keep working unchanged and are the recovery path.
+
+### 13.3 Authentication in the personal phase
+
+- One row in `accounts`. `stow-relay pair` (server CLI; it writes the SQLite file directly, so it works while the relay runs, e.g. `docker exec`) prints a one-time 8-character code, valid 10 minutes. `POST /v1/admin/pairing-codes` does the same over HTTP with the **admin token**, a bootstrap secret read from `STOW_RELAY_ADMIN_TOKEN_FILE` (default `<data>/admin-token`, created mode 0600 at first start). The admin token is accepted only on `/v1/admin/*`; a device token never is. Codes use a 32-symbol alphabet without 0/O/1/I and are compared ignoring case, spaces and dashes; pairing attempts are rate limited globally (burst 10, 1/s), since the caller has no token yet; a relay that serves several spaces may keep one bucket per space, shared by every caller of it. The app's Sync settings take the URL and the code. `POST /v1/devices` returns a 32-byte random token (base64url). The relay stores SHA-256 of the token with the claimed `device_id` and name (for the device list).
+- The client keeps the token in the OS keychain: macOS / iOS Keychain; on Android, a Keystore-wrapped key encrypting it in app-private storage. Never in `stow.json`. *(The desktop keeps it in a file beside the data file instead, `<data file>.sync-token`, mode 0600, written through a 0600 temporary file and a rename; a wider mode found on reading is reset to 0600. Still never in `stow.json`, so exports and copies of the data file carry no secret. The Keychain needs native code and is left for later; a copied data file plus its token file is a clone, handled by SY40-SY43.)*
+- `Authorization: Bearer <token>` on every request. **Any** authenticated device of the account may push changes of **any** device (forwarding: a phone that synced with a laptop over LAN can hand the laptop's changes to the relay). The relay checks that `cid` matches the envelope, not who wrote it. Within one person's devices that is the trust model. The product phase adds per-device signing keys in the envelope (§16).
+- Revoking a token (`DELETE`) cuts relay access only. A device token revokes only itself (Disconnect); another device's token is revoked by the operator, or on relay-do by the gated route (above, "Sign-in"). Removing a device from the data's membership is the `retire` op. The UI's "Remove device" does both.
+- Path to accounts: everything is already scoped by `account_id`. On relay-do, sign-in with Google (above, "Sign-in") issues the same tokens; the pairing code stays as the operator's path.
+
+### 13.4 Validation (the relay never reads `body`)
+
+- Envelope shape and types.
+- `v` known.
+- `cid` = SY32 over the envelope.
+- `enc` is 1-32 printable ASCII.
+- `body` ≤ 1 MiB decoded.
+- `deps` ≤ 64 entries.
+- 20 requests/s per token (burst 50); a soft quota of 1 GiB per account (a warning in `status`; the value is the Rust relay's, another relay may choose its own).
+- No clock check: deciding which stamps are acceptable would be a merge decision, and other transports could not make it (§17).
+
+### 13.5 Storage schema (SQLite, WAL)
+
+```sql
+CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);            -- relay_id, schema_version
+CREATE TABLE accounts (id INTEGER PRIMARY KEY, name TEXT, created_at TEXT NOT NULL);
+CREATE TABLE tokens (id INTEGER PRIMARY KEY, token_sha256 BLOB NOT NULL UNIQUE,   -- id = the {token id} of DELETE
+  account_id INTEGER NOT NULL REFERENCES accounts(id),
+  device_id TEXT NOT NULL, name TEXT NOT NULL, client_version TEXT,
+  created_at TEXT NOT NULL, last_seen_at TEXT, revoked_at TEXT);
+CREATE TABLE pairing_codes (code_sha256 BLOB PRIMARY KEY, account_id INTEGER NOT NULL, expires_at TEXT NOT NULL);
+CREATE TABLE changes (account_id INTEGER NOT NULL, cid TEXT NOT NULL, device_id TEXT NOT NULL,
+  dseq INTEGER NOT NULL, prev TEXT, envelope BLOB NOT NULL, received_at TEXT NOT NULL,
+  PRIMARY KEY (account_id, cid));
+CREATE INDEX changes_by_chain ON changes (account_id, device_id, dseq);
+CREATE TABLE snapshots (id INTEGER PRIMARY KEY, account_id INTEGER NOT NULL, uploaded_by TEXT NOT NULL,
+  covers TEXT NOT NULL, enc TEXT NOT NULL, body BLOB NOT NULL, sha256 BLOB NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE state_hashes (account_id INTEGER, device_id TEXT, covers_sha256 BLOB, state_sha256 BLOB, at TEXT,
+  PRIMARY KEY (account_id, device_id));
+```
+
+- Schema 1 deletes nothing. Schema 2 adds `CREATE TABLE pruned_changes (account_id INTEGER NOT NULL, cid TEXT NOT NULL, device_id TEXT NOT NULL, dseq INTEGER NOT NULL, prev TEXT, snapshot_id INTEGER NOT NULL, pruned_at TEXT NOT NULL, PRIMARY KEY (account_id, cid))`: `POST /v1/compact` moves a change's header there and deletes its envelope, and deletes superseded snapshots. A schema-1 database is migrated in place at open, in one transaction (the table, `meta.schema_version` and `user_version` 2); `crates/relay/tests/compaction.rs` migrates a schema-1 file written with schema 1's DDL and checks the token, relay id, summary and pulls survive. SQLite reuses the freed pages; the file shrinks at the next `VACUUM`, and the backups (`VACUUM INTO`) are compact at once.
+- The relay may drop a snapshot whose `covers` is inside another snapshot's `covers` (a `prev`-closure check). That is storage housekeeping, not merging.
+- Growth: about 200 changes a day of about 1 KiB each is about 70 MiB a year. This is an assumption.
+
+---
+
 ## 14. Limits
 
 | Limit | Value |
@@ -528,12 +631,25 @@ A snapshot = `{covers: delivered summary, state: the replica's state plus chains
 | one op | ≤ 1 MiB less 64 bytes of canonical JSON, enforced by the store at the mutation (SY88: `VALIDATION_FAILED`, "Text is too long.") |
 | one row, written whole | the same figure for the `set` of every register of a row whose title or notes a mutation changes (SY88, the row) |
 | `deps` | ≤ 64 entries |
+| push batch | ≤ 200 changes, ≤ 4 MiB |
+| pull page | ≤ 1000 changes, ≤ 8 MiB |
+| snapshot | ≤ 64 MiB |
 | receive clock bound | pt + 10 min (`MAX_AHEAD_MS`) |
 | seal window | 2 s quiet, 10 s max |
+| rate | 20 req/s per token, burst 50 |
+| WebSocket | 1 per device; ping 30 s; idle close 90 s; the text `ping` answered with the text `pong` |
 
 ---
 
 ## 15. Joining, first sync, recovery
+
+### 15.1 The first device
+
+Nothing special. Its file already holds `hello`, the seed and its edits. Configuring the relay pairs, then pushes everything the relay's (empty) summary lacks. If held bodies were pruned (§12.8), it pushes a snapshot plus the held tail.
+
+### 15.2 A new device with no local data
+
+Pair, then fetch the latest snapshot whose `covers` dominates the others (or none), then pull everything after it, deliver, and seal `hello` once caught up. Writing `hello` after catching up keeps GC sound (GC-3 covers the rest). *(As built, "seal `hello` once caught up" does not apply as written: every format-2 file already has `hello` as its change 1, so a new device's `hello` precedes its catch-up.)*
 
 ### 15.3 A device with existing local data
 
@@ -543,6 +659,10 @@ Its data is just more changes, under its own device id. The result is the union,
 - the same id (the same import on both) merges register by register;
 - equal texts give no split;
 - different texts with no common version give base `""`, so a split for each task that differs. Nothing is lost.
+
+### 15.4 Relay lost, replaced or restored from an older backup
+
+No procedure. The relay's summary is smaller, and every device pushes what it lacks at its next exchange. The divergence check (§13.2) restarts with the new data.
 
 ### 15.5 A device restored from backup, cloned, or retired and returning
 
@@ -558,7 +678,7 @@ Four independent version numbers:
 1. File `format_version` (FS4).
 2. Body `rules` (SY80): held, not delivered.
 3. Envelope `v`: a device that does not know `v` holds and forwards the change but does not deliver it.
-4. A relay's API version (a relay is not part of this repository).
+4. Relay API `/v1/` plus `min_client`.
 
 - Adding a register is backwards compatible: old readers keep it in `x` as an `lww` and write it back in snapshots (SY48).
 - Changing a register's meaning, the TX/SP definitions, the diff3 pin, or the projections needs a new `rules`.

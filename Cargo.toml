@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/engine", "crates/todo"]
+members = ["crates/engine", "crates/todo", "crates/relay", "crates/relay-conformance"]
 
 [workspace.package]
 version = "0.1.0"
@@ -22,3 +22,7 @@ warnings = "deny"
 opt-level = 2
 debug-assertions = true
 overflow-checks = true
+
+[profile.release]
+strip = true
+lto = "thin"

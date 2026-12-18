@@ -1,0 +1,4 @@
+# The context is the repository root; build output is not needed.
+target
+crates/*/target
+.git
