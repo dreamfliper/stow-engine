@@ -1,0 +1,79 @@
+# stow-engine
+
+The merge engine of Stow, a local-first task manager in the manner of Things. Every device holds a full replica and
+works without a server. What a device shows is a pure function of the set of changes it has delivered: arrival
+order, batching and transport do not change it.
+
+This repository holds the engine and the schema Stow runs on it. The app, its SQLite store and its relay are
+not here.
+
+| Crate | What it is |
+|---|---|
+| `crates/engine` (`stow-engine`) | The engine, generic over a `Schema`. Pure and in memory: no I/O, no threads, no clock read. Depends on `serde_json` and `sha2`. |
+| `crates/todo` (`stow-todo`) | Stow's to-do schema: the registers of tasks, projects, areas, tags and checklist items, and the projection that reads the merged state. It is the schema the conformance vectors are written in. |
+
+## What the engine does
+
+- **Changes.** A device seals its writes into a change: an envelope (device, sequence number, the previous
+  change of that device, causal dependencies, a hybrid-logical-clock stamp) and a body of ops. The change's id is
+  a hash of its content.
+- **Causal delivery.** A replica delivers a change only after everything it depends on. Changes that arrive
+  early are held; duplicates are dropped; a device restored from a backup (two changes with one sequence number)
+  is detected as a fork without a server.
+- **Registers with dots.** A register keeps the writes that no other write causally follows. A write removes
+  only the heads in its own causal past, so concurrent writes both stay and the reader resolves them (last writer
+  wins, or the greatest value). A stamp from a clock that ran ahead cannot beat a write that causally follows it.
+- **Text as a version graph.** Every write of a text field is a version on top of the versions its author was
+  shown. Heads merge by a line-based three-way merge over their merge base, in a fixed order.
+- **Snapshots and joins.** A replica can send its state with the causal headers it covers; the receiver joins it
+  with its own state (a state-based join), so a device that was away does not need every change.
+- **Garbage collection without a server.** Once every member has delivered a version, a checkpoint may cut the
+  text history below it, and held change bodies may be pruned. Both scans run in pages.
+- **Order keys.** Fractional keys for list order, and the choice of which items of a reordered list keep their key.
+
+The engine does not decide what a row shows. That is the schema's `project`: a pure function of the state.
+Stow's projection is in `crates/todo/src/project.rs`; its main rule is that text which cannot be merged is never
+dropped and never shown as conflict markers: the losing side becomes a copy of the task, with an id every device
+derives identically.
+
+## A schema
+
+A schema names the entity kinds, the text fields and the relations, says how each register is stored, and reads
+the state. `crates/engine/examples/notes.rs` is a complete one in about eighty lines:
+
+```sh
+cargo run -p stow-engine --example notes
+```
+
+Two devices edit one note while apart, a third receives the changes in the opposite order, and all three show the
+same merged text.
+
+## Tests
+
+```sh
+cargo test
+```
+
+- Unit tests of each module.
+- `conformance/`: vectors that any implementation of the engine and the to-do schema must pass, as JSON:
+  pure functions (clock, fractional keys, diff3, derived ids, the text graph) and merge vectors (replicas, steps
+  over three simulated transports, the expected projection and canonical state). `conformance/README.md` has the
+  format; the Rust runner is `crates/todo/tests/conformance.rs`.
+- `batch` in the engine is a second, from-scratch computation of the state and of the text partition that shares
+  no code with the incremental path. Stow's property tests compare the two on random histories; those tests need
+  Stow's store and are not in this repository.
+
+`docs/spec.md` is the design: the rules the code comments cite by id (`SY1`, `SP20`, `TX4`, `GC-1`).
+
+## Status
+
+Stow runs on this code. The API is not stable and the crates are not on crates.io; depend on a git revision.
+
+Parts of the engine still carry the shape of the schema it was written for. The `clear` op and
+`State::cleared` are a set of dismissed conflict marks keyed by task id, and a relation key names its two ends
+`owner` and `tag`. They are part of the wire format, so they stay; another schema can ignore the first and
+read the second as any pair of ids.
+
+## Licence
+
+MIT or Apache-2.0, at your option.

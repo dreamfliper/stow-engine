@@ -1,0 +1,669 @@
+{
+  "name": "gc05-paged-checkpoint",
+  "rules": [
+    "GC-1",
+    "GC-2",
+    "§12.8",
+    "SY45"
+  ],
+  "description": "Paged compaction (§12.8). A wrote two versions of the notes of t1, t2 and t3; B's ack makes them stable. A scans GC-1's candidates in pages of two rows: two pages (2 rows, 2 cuts; 1 row, 1 cut), nothing written; together they are checkpoint_cuts, the cuts A.5, A.6, A.7 in key order. A writes them in two chunks: A.8 with the first two, later A.9 with the last. Between the two, B has delivered A.8 only and C joins B's snapshot, so the three replicas are at different points of A's pass: t1 and t2 have one version where A.8 is delivered, t3 still two. When everyone has A.9 every register has one version, as after one checkpoint of all three cuts, and every replica ends equal.",
+  "replicas": {
+    "A": {
+      "device": "aaaaaaaaaaaaaaaa",
+      "clock": [
+        "2026-11-15T10:00:01.000Z",
+        "2026-11-15T10:00:03.000Z",
+        "2026-11-15T10:00:04.000Z",
+        "2026-11-15T10:00:05.000Z",
+        "2026-11-15T10:00:06.000Z",
+        "2026-11-15T10:00:07.000Z",
+        "2026-11-15T10:00:08.000Z",
+        "2026-11-15T10:00:10.000Z",
+        "2026-11-15T10:00:11.000Z"
+      ],
+      "ids": []
+    },
+    "B": {
+      "device": "bbbbbbbbbbbbbbbb",
+      "clock": [
+        "2026-11-15T10:00:02.000Z",
+        "2026-11-15T10:00:09.000Z"
+      ],
+      "ids": []
+    },
+    "C": {
+      "device": "cccccccccccccccc",
+      "clock": [],
+      "ids": []
+    }
+  },
+  "steps": [
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "hello"
+        }
+      ]
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "hello"
+        }
+      ]
+    },
+    {
+      "exchange": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t1",
+          "v": {
+            "title": {
+              "text": "T1",
+              "base": []
+            },
+            "notes": {
+              "text": "a\n",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:03.000Z",
+            "updated_at": "2026-11-15T10:00:03.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t2",
+          "v": {
+            "title": {
+              "text": "T2",
+              "base": []
+            },
+            "notes": {
+              "text": "b\n",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:04.000Z",
+            "updated_at": "2026-11-15T10:00:04.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t3",
+          "v": {
+            "title": {
+              "text": "T3",
+              "base": []
+            },
+            "notes": {
+              "text": "c\n",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:05.000Z",
+            "updated_at": "2026-11-15T10:00:05.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t1",
+          "v": {
+            "notes": {
+              "text": "a\na2\n",
+              "base": [
+                "$A.2"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t2",
+          "v": {
+            "notes": {
+              "text": "b\nb2\n",
+              "base": [
+                "$A.3"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t3",
+          "v": {
+            "notes": {
+              "text": "c\nc2\n",
+              "base": [
+                "$A.4"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "exchange": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "ack": "B",
+      "expect": true
+    },
+    {
+      "exchange": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "checkpoint_pages": "A",
+      "rows": 2,
+      "expect": {
+        "pages": [
+          [
+            2,
+            2,
+            2
+          ],
+          [
+            1,
+            1,
+            1
+          ]
+        ],
+        "cuts": [
+          [
+            "task",
+            "t1",
+            "notes",
+            "$A.5"
+          ],
+          [
+            "task",
+            "t2",
+            "notes",
+            "$A.6"
+          ],
+          [
+            "task",
+            "t3",
+            "notes",
+            "$A.7"
+          ]
+        ],
+        "absent": 3
+      },
+      "note": "the candidates are the rows with a field of two versions, in key order; the titles have one"
+    },
+    {
+      "checkpoint_write": "A",
+      "cuts": 2,
+      "note": "the first chunk, A.8"
+    },
+    {
+      "check": "A",
+      "versions": {
+        "task:t1:notes": 1,
+        "task:t2:notes": 1,
+        "task:t3:notes": 2
+      }
+    },
+    {
+      "exchange": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "check": "B",
+      "versions": {
+        "task:t1:notes": 1,
+        "task:t2:notes": 1,
+        "task:t3:notes": 2
+      },
+      "note": "B has the first chunk of A's pass"
+    },
+    {
+      "snapshot": {
+        "from": "B",
+        "to": "C"
+      }
+    },
+    {
+      "check": "C",
+      "versions": {
+        "task:t1:notes": 1,
+        "task:t2:notes": 1,
+        "task:t3:notes": 2
+      },
+      "note": "C knows A.8 through B's snapshot only"
+    },
+    {
+      "checkpoint_write": "A",
+      "cuts": 1,
+      "note": "the second chunk, A.9"
+    },
+    {
+      "check": "A",
+      "versions": {
+        "task:t1:notes": 1,
+        "task:t2:notes": 1,
+        "task:t3:notes": 1
+      }
+    },
+    {
+      "check": "C",
+      "versions": {
+        "task:t3:notes": 2
+      },
+      "projection": {
+        "tasks": {
+          "t1": {
+            "notes": "a\na2\n",
+            "notes_versions": [
+              "$A.5"
+            ]
+          },
+          "t2": {
+            "notes": "b\nb2\n",
+            "notes_versions": [
+              "$A.6"
+            ]
+          },
+          "t3": {
+            "notes": "c\nc2\n",
+            "notes_versions": [
+              "$A.7"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "exchange_all": true
+    },
+    {
+      "check": "C",
+      "versions": {
+        "task:t1:notes": 1,
+        "task:t2:notes": 1,
+        "task:t3:notes": 1
+      }
+    }
+  ],
+  "final": {
+    "converged": true,
+    "projection": {
+      "tasks": {
+        "t1": {
+          "notes": "a\na2\n",
+          "notes_versions": [
+            "$A.5"
+          ]
+        },
+        "t2": {
+          "notes": "b\nb2\n",
+          "notes_versions": [
+            "$A.6"
+          ]
+        },
+        "t3": {
+          "notes": "c\nc2\n",
+          "notes_versions": [
+            "$A.7"
+          ]
+        }
+      },
+      "copies": [],
+      "members": [
+        "aaaaaaaaaaaaaaaa",
+        "bbbbbbbbbbbbbbbb"
+      ]
+    },
+    "state": {
+      "covers": [
+        [
+          "aaaaaaaaaaaaaaaa",
+          9,
+          "7f8ad0b2d68f6117fce18bab8d6bd2d4"
+        ],
+        [
+          "bbbbbbbbbbbbbbbb",
+          2,
+          "886c987a6e832a287b1d7be7141e1707"
+        ]
+      ],
+      "state": {
+        "checkpoints": [
+          [
+            "7f8ad0b2d68f6117fce18bab8d6bd2d4",
+            [
+              [
+                "task",
+                "t3",
+                "notes",
+                "01a1dea66040-0000-aaaaaaaaaaaaaaaa"
+              ]
+            ]
+          ],
+          [
+            "d7758fc772a4643be548848308e13d72",
+            [
+              [
+                "task",
+                "t1",
+                "notes",
+                "01a1dea65870-0000-aaaaaaaaaaaaaaaa"
+              ],
+              [
+                "task",
+                "t2",
+                "notes",
+                "01a1dea65c58-0000-aaaaaaaaaaaaaaaa"
+              ]
+            ]
+          ]
+        ],
+        "cleared": [],
+        "hellos": {
+          "aaaaaaaaaaaaaaaa": [
+            "a787c72735b8af811f598460b31122bc"
+          ],
+          "bbbbbbbbbbbbbbbb": [
+            "fe55786a8ea1db9d12911ba40b15a927"
+          ]
+        },
+        "positions": [],
+        "relations": [],
+        "retired": {},
+        "rows": [
+          {
+            "id": "t1",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  "fd09dd1ed552bfb7a25e9c908a32501c"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:03.000Z",
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  "fd09dd1ed552bfb7a25e9c908a32501c"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  "fd09dd1ed552bfb7a25e9c908a32501c"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  "fd09dd1ed552bfb7a25e9c908a32501c"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:03.000Z",
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  "fd09dd1ed552bfb7a25e9c908a32501c"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea65870-0000-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "a\na2\n",
+                  "b03179420ca60009d15bd234a298a87d"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "T1",
+                  "fd09dd1ed552bfb7a25e9c908a32501c"
+                ]
+              ]
+            },
+            "x": {}
+          },
+          {
+            "id": "t2",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea650a0-0000-aaaaaaaaaaaaaaaa",
+                  "b0029dd18999ef958d68abbe07f2ea38"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:04.000Z",
+                  "01a1dea650a0-0000-aaaaaaaaaaaaaaaa",
+                  "b0029dd18999ef958d68abbe07f2ea38"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea650a0-0000-aaaaaaaaaaaaaaaa",
+                  "b0029dd18999ef958d68abbe07f2ea38"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea650a0-0000-aaaaaaaaaaaaaaaa",
+                  "b0029dd18999ef958d68abbe07f2ea38"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:04.000Z",
+                  "01a1dea650a0-0000-aaaaaaaaaaaaaaaa",
+                  "b0029dd18999ef958d68abbe07f2ea38"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea65c58-0000-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1dea650a0-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "b\nb2\n",
+                  "2722618236829050f8b2d03fb1643c72"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea650a0-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "T2",
+                  "b0029dd18999ef958d68abbe07f2ea38"
+                ]
+              ]
+            },
+            "x": {}
+          },
+          {
+            "id": "t3",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "7683d61a54a18b80aaab251575d8cfb7"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:05.000Z",
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "7683d61a54a18b80aaab251575d8cfb7"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "7683d61a54a18b80aaab251575d8cfb7"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "7683d61a54a18b80aaab251575d8cfb7"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:05.000Z",
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "7683d61a54a18b80aaab251575d8cfb7"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea66040-0000-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1dea65488-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "c\nc2\n",
+                  "d295221e8dcd78fe2588798eaef8489d"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "T3",
+                  "7683d61a54a18b80aaab251575d8cfb7"
+                ]
+              ]
+            },
+            "x": {}
+          }
+        ],
+        "tombstones": []
+      }
+    }
+  }
+}

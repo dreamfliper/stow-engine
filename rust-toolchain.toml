@@ -1,0 +1,4 @@
+# The workspace's pinned toolchain (`env.sh` names the same one). Local to this dir only.
+[toolchain]
+channel = "1.98.1"
+profile = "minimal"

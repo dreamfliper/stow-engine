@@ -1,0 +1,291 @@
+{
+  "name": "sp05-title-and-notes-one-copy",
+  "rules": [
+    "SP20"
+  ],
+  "description": "When the same change is the losing root in title and notes, both fields go to one copy (one split).",
+  "replicas": {
+    "A": {
+      "device": "aaaaaaaaaaaaaaaa",
+      "clock": [
+        "2026-11-15T10:00:01.000Z",
+        "2026-11-15T10:00:05.000Z"
+      ],
+      "ids": []
+    },
+    "B": {
+      "device": "bbbbbbbbbbbbbbbb",
+      "clock": [
+        "2026-11-15T10:00:06.000Z"
+      ],
+      "ids": []
+    }
+  },
+  "steps": [
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "T",
+              "base": []
+            },
+            "notes": {
+              "text": "a\nb\nc\n",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:01.000Z",
+            "updated_at": "2026-11-15T10:00:01.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "deliver": {
+        "from": "A",
+        "to": "B",
+        "changes": "all"
+      }
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "TA",
+              "base": [
+                "$A.1"
+              ]
+            },
+            "notes": {
+              "text": "a\nX\nc\n",
+              "base": [
+                "$A.1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "TB",
+              "base": [
+                "$A.1"
+              ]
+            },
+            "notes": {
+              "text": "a\nY\nc\n",
+              "base": [
+                "$A.1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "exchange": [
+        "A",
+        "B"
+      ]
+    }
+  ],
+  "final": {
+    "converged": true,
+    "projection": {
+      "tasks": {
+        "t": {
+          "title": "TB",
+          "notes": "a\nY\nc\n",
+          "conflicts": [
+            {
+              "id": "$A.2",
+              "with_task_id": "=split(t,$A.2)",
+              "fields": [
+                "title",
+                "notes"
+              ],
+              "partner_state": "active"
+            }
+          ]
+        },
+        "=split(t,$A.2)": {
+          "title": "TA",
+          "notes": "a\nX\nc\n",
+          "conflicts": [
+            {
+              "id": "$A.2",
+              "with_task_id": "t",
+              "fields": [
+                "title",
+                "notes"
+              ],
+              "partner_state": "active"
+            }
+          ]
+        }
+      },
+      "copies": [
+        {
+          "id": "=split(t,$A.2)",
+          "fields": [
+            "title",
+            "notes"
+          ]
+        }
+      ]
+    },
+    "state": {
+      "covers": [
+        [
+          "aaaaaaaaaaaaaaaa",
+          2,
+          "13534da768ed98c0e5adebb9bc615108"
+        ],
+        [
+          "bbbbbbbbbbbbbbbb",
+          1,
+          "75f92c2016416f06e7d2edf20fd77c88"
+        ]
+      ],
+      "state": {
+        "checkpoints": [],
+        "cleared": [],
+        "hellos": {},
+        "positions": [],
+        "relations": [],
+        "retired": {},
+        "rows": [
+          {
+            "id": "t",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "a\nb\nc\n",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ],
+                [
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "a\nX\nc\n",
+                  "13534da768ed98c0e5adebb9bc615108"
+                ],
+                [
+                  "01a1dea65870-0000-bbbbbbbbbbbbbbbb",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "a\nY\nc\n",
+                  "75f92c2016416f06e7d2edf20fd77c88"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "T",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ],
+                [
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "TA",
+                  "13534da768ed98c0e5adebb9bc615108"
+                ],
+                [
+                  "01a1dea65870-0000-bbbbbbbbbbbbbbbb",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "TB",
+                  "75f92c2016416f06e7d2edf20fd77c88"
+                ]
+              ]
+            },
+            "x": {}
+          }
+        ],
+        "tombstones": []
+      }
+    }
+  }
+}

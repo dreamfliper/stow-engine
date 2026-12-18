@@ -1,0 +1,670 @@
+{
+  "name": "sy26-split-seal-part-way",
+  "rules": [
+    "SY84",
+    "SY85",
+    "SY87",
+    "SY2",
+    "§12.4",
+    "SY62",
+    "SP2",
+    "SP5",
+    "SP20"
+  ],
+  "description": "A seal above the body limit reaches the others as several ordinary changes (here the three parts of one import: a new task, a retitled task, a purge; one clock reading, so the stamps are the draft's and the clock's next two). A device that has only the first part shows a valid state and writes there; its edits are concurrent with the later parts: the retitle splits, the purge wins. A device that gets the parts out of order buffers them and shows nothing torn.",
+  "replicas": {
+    "A": {
+      "device": "aaaaaaaaaaaaaaaa",
+      "clock": [
+        "2026-11-15T10:00:01.000Z",
+        "2026-11-15T10:00:05.000Z",
+        "2026-11-15T10:00:05.000Z",
+        "2026-11-15T10:00:05.000Z"
+      ],
+      "ids": []
+    },
+    "B": {
+      "device": "bbbbbbbbbbbbbbbb",
+      "clock": [
+        "2026-11-15T10:00:07.000Z"
+      ],
+      "ids": []
+    },
+    "C": {
+      "device": "cccccccccccccccc",
+      "clock": [],
+      "ids": []
+    }
+  },
+  "steps": [
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "k1",
+          "v": {
+            "title": {
+              "text": "k1",
+              "base": []
+            },
+            "notes": {
+              "text": "x\n",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:01.000Z",
+            "updated_at": "2026-11-15T10:00:01.000Z"
+          }
+        },
+        {
+          "op": "set",
+          "t": "task",
+          "id": "k2",
+          "v": {
+            "title": {
+              "text": "k2",
+              "base": []
+            },
+            "notes": {
+              "text": "",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:01.000Z",
+            "updated_at": "2026-11-15T10:00:01.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "deliver": {
+        "from": "A",
+        "to": "B",
+        "changes": "all"
+      }
+    },
+    {
+      "deliver": {
+        "from": "A",
+        "to": "C",
+        "changes": "all"
+      }
+    },
+    {
+      "note": "The split seal (SY84, SY85): three parts on A's chain. The first takes the draft's stamp; the clock is read once per part here and has not moved, so the other two take its next counter values, as SY85's new stamps do.",
+      "on": "A",
+      "rules": 4,
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "n1",
+          "v": {
+            "title": {
+              "text": "new",
+              "base": []
+            },
+            "notes": {
+              "text": "",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:05.000Z",
+            "updated_at": "2026-11-15T10:00:05.000Z"
+          }
+        }
+      ],
+      "expect": {
+        "dseq": 2,
+        "prev": "#A.1",
+        "deps": [],
+        "hlc": "01a1dea65488-0000-aaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "on": "A",
+      "rules": 4,
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "k1",
+          "v": {
+            "title": {
+              "text": "k1 imported",
+              "base": [
+                "$A.1"
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "dseq": 3,
+        "prev": "#A.2",
+        "deps": [],
+        "hlc": "01a1dea65488-0001-aaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "on": "A",
+      "rules": 4,
+      "ops": [
+        {
+          "op": "purge",
+          "t": "task",
+          "id": "k2",
+          "successor": null
+        }
+      ],
+      "expect": {
+        "dseq": 4,
+        "prev": "#A.3",
+        "deps": [],
+        "hlc": "01a1dea65488-0002-aaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "note": "B receives the first part only (an exchange that stopped, §12.4).",
+      "deliver": {
+        "to": "B",
+        "changes": [
+          "A.2"
+        ]
+      },
+      "expect": {
+        "stored": 1,
+        "duplicate": 0,
+        "delivered": 1
+      }
+    },
+    {
+      "note": "SY87: a valid state. The imported row beside the rows the rest will rewrite and purge.",
+      "check": "B",
+      "delivered": 2,
+      "projection": {
+        "tasks": {
+          "k1": {
+            "title": "k1",
+            "conflicts": []
+          },
+          "k2": {
+            "title": "k2"
+          },
+          "n1": {
+            "title": "new"
+          }
+        },
+        "copies": []
+      }
+    },
+    {
+      "note": "B writes in that state: both writes are concurrent with the parts B has not seen.",
+      "on": "B",
+      "rules": 4,
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "k1",
+          "v": {
+            "title": {
+              "text": "k1 on B",
+              "base": [
+                "$A.1"
+              ]
+            }
+          }
+        },
+        {
+          "op": "set",
+          "t": "task",
+          "id": "k2",
+          "v": {
+            "notes": {
+              "text": "kept on B",
+              "base": [
+                "$A.1"
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "dseq": 1,
+        "deps": [
+          [
+            "aaaaaaaaaaaaaaaa",
+            2,
+            "#A.2"
+          ]
+        ]
+      }
+    },
+    {
+      "note": "C gets the last two parts before the first: buffered (SY2), nothing of them shows.",
+      "deliver": {
+        "to": "C",
+        "changes": [
+          "A.4",
+          "A.3"
+        ]
+      },
+      "expect": {
+        "stored": 2,
+        "duplicate": 0,
+        "delivered": 0
+      }
+    },
+    {
+      "check": "C",
+      "status": {
+        "A.3": "buffered",
+        "A.4": "buffered"
+      },
+      "delivered": 1,
+      "projection": {
+        "tasks": {
+          "k1": {
+            "title": "k1"
+          },
+          "k2": {
+            "title": "k2"
+          }
+        },
+        "copies": []
+      }
+    },
+    {
+      "deliver": {
+        "to": "C",
+        "changes": [
+          "A.2"
+        ]
+      },
+      "expect": {
+        "stored": 1,
+        "duplicate": 0,
+        "delivered": 3
+      }
+    },
+    {
+      "check": "C",
+      "delivered": 4,
+      "projection": {
+        "tasks": {
+          "k1": {
+            "title": "k1 imported",
+            "title_versions": [
+              "$A.3"
+            ],
+            "conflicts": []
+          },
+          "n1": {
+            "title": "new"
+          }
+        },
+        "copies": []
+      }
+    },
+    {
+      "exchange_all": true
+    }
+  ],
+  "final": {
+    "converged": true,
+    "projection": {
+      "tasks": {
+        "n1": {
+          "title": "new",
+          "conflicts": []
+        },
+        "k1": {
+          "title": "k1 on B",
+          "title_versions": [
+            "$B.1"
+          ],
+          "notes": "x\n",
+          "split_from": null,
+          "conflicts": [
+            {
+              "id": "$A.3",
+              "with_task_id": "=split(k1,$A.3)",
+              "fields": [
+                "title"
+              ],
+              "partner_state": "active"
+            }
+          ]
+        },
+        "=split(k1,$A.3)": {
+          "title": "k1 imported",
+          "title_versions": [
+            "$A.3"
+          ],
+          "notes": "x\n",
+          "split_from": "k1",
+          "conflicts": [
+            {
+              "id": "$A.3",
+              "with_task_id": "k1",
+              "fields": [
+                "title"
+              ],
+              "partner_state": "active"
+            }
+          ]
+        }
+      },
+      "copies": [
+        {
+          "id": "=split(k1,$A.3)",
+          "original": "k1",
+          "root": "$A.3",
+          "fields": [
+            "title"
+          ],
+          "materialized": false,
+          "visible": true
+        }
+      ]
+    },
+    "state": {
+      "covers": [
+        [
+          "aaaaaaaaaaaaaaaa",
+          4,
+          "5181092a8763a32fc950d41202ff63e6"
+        ],
+        [
+          "bbbbbbbbbbbbbbbb",
+          1,
+          "9687f15442633c937940539b3297dc24"
+        ]
+      ],
+      "state": {
+        "checkpoints": [],
+        "cleared": [],
+        "hellos": {},
+        "positions": [],
+        "relations": [],
+        "retired": {},
+        "rows": [
+          {
+            "id": "k1",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5b67e462b2c4cca7fe8731d205f71e37"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5b67e462b2c4cca7fe8731d205f71e37"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5b67e462b2c4cca7fe8731d205f71e37"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5b67e462b2c4cca7fe8731d205f71e37"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5b67e462b2c4cca7fe8731d205f71e37"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "x\n",
+                  "5b67e462b2c4cca7fe8731d205f71e37"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "k1",
+                  "5b67e462b2c4cca7fe8731d205f71e37"
+                ],
+                [
+                  "01a1dea65488-0001-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "k1 imported",
+                  "7a18e7f269ca0721ed1a440e4c3cee6d"
+                ],
+                [
+                  "01a1dea65c58-0000-bbbbbbbbbbbbbbbb",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "k1 on B",
+                  "9687f15442633c937940539b3297dc24"
+                ]
+              ]
+            },
+            "x": {}
+          },
+          {
+            "id": "k2",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5b67e462b2c4cca7fe8731d205f71e37"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5b67e462b2c4cca7fe8731d205f71e37"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5b67e462b2c4cca7fe8731d205f71e37"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5b67e462b2c4cca7fe8731d205f71e37"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5b67e462b2c4cca7fe8731d205f71e37"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "",
+                  "5b67e462b2c4cca7fe8731d205f71e37"
+                ],
+                [
+                  "01a1dea65c58-0000-bbbbbbbbbbbbbbbb",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "kept on B",
+                  "9687f15442633c937940539b3297dc24"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "k2",
+                  "5b67e462b2c4cca7fe8731d205f71e37"
+                ]
+              ]
+            },
+            "x": {}
+          },
+          {
+            "id": "n1",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "047823cdd3c3a2063e616de279326a36"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:05.000Z",
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "047823cdd3c3a2063e616de279326a36"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "047823cdd3c3a2063e616de279326a36"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "047823cdd3c3a2063e616de279326a36"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:05.000Z",
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "047823cdd3c3a2063e616de279326a36"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "",
+                  "047823cdd3c3a2063e616de279326a36"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "new",
+                  "047823cdd3c3a2063e616de279326a36"
+                ]
+              ]
+            },
+            "x": {}
+          }
+        ],
+        "tombstones": [
+          {
+            "id": "k2",
+            "purges": [
+              [
+                "01a1dea65488-0002-aaaaaaaaaaaaaaaa",
+                "5181092a8763a32fc950d41202ff63e6",
+                null
+              ]
+            ],
+            "t": "task"
+          }
+        ]
+      }
+    }
+  }
+}

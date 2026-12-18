@@ -1,0 +1,583 @@
+{
+  "name": "sp09-split-vs-purge",
+  "rules": [
+    "SP28",
+    "SY62",
+    "SP40"
+  ],
+  "description": "Purging an original: its unwritten copy vanishes with it; a materialized copy survives, and its mark says the other task was permanently deleted.",
+  "replicas": {
+    "A": {
+      "device": "aaaaaaaaaaaaaaaa",
+      "clock": [
+        "2026-11-15T10:00:01.000Z",
+        "2026-11-15T10:00:05.000Z"
+      ],
+      "ids": []
+    },
+    "B": {
+      "device": "bbbbbbbbbbbbbbbb",
+      "clock": [
+        "2026-11-15T10:00:06.000Z",
+        "2026-11-15T10:00:09.000Z"
+      ],
+      "ids": []
+    },
+    "C": {
+      "device": "cccccccccccccccc",
+      "clock": [
+        "2026-11-15T10:00:08.000Z"
+      ],
+      "ids": []
+    }
+  },
+  "steps": [
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "T",
+              "base": []
+            },
+            "notes": {
+              "text": "",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:01.000Z",
+            "updated_at": "2026-11-15T10:00:01.000Z"
+          }
+        },
+        {
+          "op": "set",
+          "t": "task",
+          "id": "u",
+          "v": {
+            "title": {
+              "text": "U",
+              "base": []
+            },
+            "notes": {
+              "text": "",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:01.000Z",
+            "updated_at": "2026-11-15T10:00:01.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "deliver": {
+        "from": "A",
+        "to": "B",
+        "changes": "all"
+      }
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "A",
+              "base": [
+                "$A.1"
+              ]
+            }
+          }
+        },
+        {
+          "op": "set",
+          "t": "task",
+          "id": "u",
+          "v": {
+            "title": {
+              "text": "A",
+              "base": [
+                "$A.1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "B",
+              "base": [
+                "$A.1"
+              ]
+            }
+          }
+        },
+        {
+          "op": "set",
+          "t": "task",
+          "id": "u",
+          "v": {
+            "title": {
+              "text": "B",
+              "base": [
+                "$A.1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "deliver": {
+        "from": "A",
+        "to": "C",
+        "changes": "all"
+      }
+    },
+    {
+      "deliver": {
+        "from": "B",
+        "to": "C",
+        "changes": "all"
+      }
+    },
+    {
+      "on": "C",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "=split(u,$A.2)",
+          "v": {
+            "title": {
+              "text": "A",
+              "base": [
+                "$A.2"
+              ]
+            },
+            "notes": {
+              "text": "",
+              "base": [
+                "$A.1"
+              ]
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "section_id": null,
+            "area_id": null,
+            "due_at": null,
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:01.000Z",
+            "updated_at": "2026-11-15T10:00:01.000Z",
+            "split_from": "u"
+          }
+        }
+      ]
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "purge",
+          "t": "task",
+          "id": "t",
+          "successor": null
+        },
+        {
+          "op": "purge",
+          "t": "task",
+          "id": "u",
+          "successor": null
+        }
+      ]
+    },
+    {
+      "exchange_all": true
+    }
+  ],
+  "final": {
+    "converged": true,
+    "projection": {
+      "tasks": {
+        "=split(u,$A.2)": {
+          "title": "A",
+          "split_from": "u",
+          "conflicts": [
+            {
+              "id": "$A.2",
+              "with_task_id": "u",
+              "fields": [
+                "title"
+              ],
+              "partner_state": "purged"
+            }
+          ]
+        }
+      }
+    },
+    "state": {
+      "covers": [
+        [
+          "aaaaaaaaaaaaaaaa",
+          2,
+          "c822a94bb5ca152a477ac96e0007ec5c"
+        ],
+        [
+          "bbbbbbbbbbbbbbbb",
+          2,
+          "3fce3e4d6924e993152f568005d09925"
+        ],
+        [
+          "cccccccccccccccc",
+          1,
+          "4a9c53b847cf160e5abeba6fbb900f8a"
+        ]
+      ],
+      "state": {
+        "checkpoints": [],
+        "cleared": [],
+        "hellos": {},
+        "positions": [],
+        "relations": [],
+        "retired": {},
+        "rows": [
+          {
+            "id": "bd7de023-cc0f-81d3-bf58-46e61b17edfa",
+            "r": {
+              "area_id": [
+                [
+                  null,
+                  "01a1dea66040-0000-cccccccccccccccc",
+                  "4a9c53b847cf160e5abeba6fbb900f8a"
+                ]
+              ],
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea66040-0000-cccccccccccccccc",
+                  "4a9c53b847cf160e5abeba6fbb900f8a"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea66040-0000-cccccccccccccccc",
+                  "4a9c53b847cf160e5abeba6fbb900f8a"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea66040-0000-cccccccccccccccc",
+                  "4a9c53b847cf160e5abeba6fbb900f8a"
+                ]
+              ],
+              "due_at": [
+                [
+                  null,
+                  "01a1dea66040-0000-cccccccccccccccc",
+                  "4a9c53b847cf160e5abeba6fbb900f8a"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea66040-0000-cccccccccccccccc",
+                  "4a9c53b847cf160e5abeba6fbb900f8a"
+                ]
+              ],
+              "section_id": [
+                [
+                  null,
+                  "01a1dea66040-0000-cccccccccccccccc",
+                  "4a9c53b847cf160e5abeba6fbb900f8a"
+                ]
+              ],
+              "split_from": [
+                [
+                  "u",
+                  "01a1dea66040-0000-cccccccccccccccc",
+                  "4a9c53b847cf160e5abeba6fbb900f8a"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea66040-0000-cccccccccccccccc",
+                  "4a9c53b847cf160e5abeba6fbb900f8a"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea66040-0000-cccccccccccccccc",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "",
+                  "4a9c53b847cf160e5abeba6fbb900f8a"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea66040-0000-cccccccccccccccc",
+                  [
+                    "01a1dea65488-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "A",
+                  "4a9c53b847cf160e5abeba6fbb900f8a"
+                ]
+              ]
+            },
+            "x": {}
+          },
+          {
+            "id": "t",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "cc4d754413aa1a1e9eeb980667014b0d"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "cc4d754413aa1a1e9eeb980667014b0d"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "cc4d754413aa1a1e9eeb980667014b0d"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "cc4d754413aa1a1e9eeb980667014b0d"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "cc4d754413aa1a1e9eeb980667014b0d"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "",
+                  "cc4d754413aa1a1e9eeb980667014b0d"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "T",
+                  "cc4d754413aa1a1e9eeb980667014b0d"
+                ],
+                [
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "A",
+                  "c822a94bb5ca152a477ac96e0007ec5c"
+                ],
+                [
+                  "01a1dea65870-0000-bbbbbbbbbbbbbbbb",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "B",
+                  "850eb19c7a0bbccc4b3ecbce3a23d2ad"
+                ]
+              ]
+            },
+            "x": {}
+          },
+          {
+            "id": "u",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "cc4d754413aa1a1e9eeb980667014b0d"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "cc4d754413aa1a1e9eeb980667014b0d"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "cc4d754413aa1a1e9eeb980667014b0d"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "cc4d754413aa1a1e9eeb980667014b0d"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "cc4d754413aa1a1e9eeb980667014b0d"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "",
+                  "cc4d754413aa1a1e9eeb980667014b0d"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "U",
+                  "cc4d754413aa1a1e9eeb980667014b0d"
+                ],
+                [
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "A",
+                  "c822a94bb5ca152a477ac96e0007ec5c"
+                ],
+                [
+                  "01a1dea65870-0000-bbbbbbbbbbbbbbbb",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "B",
+                  "850eb19c7a0bbccc4b3ecbce3a23d2ad"
+                ]
+              ]
+            },
+            "x": {}
+          }
+        ],
+        "tombstones": [
+          {
+            "id": "t",
+            "purges": [
+              [
+                "01a1dea66428-0000-bbbbbbbbbbbbbbbb",
+                "3fce3e4d6924e993152f568005d09925",
+                null
+              ]
+            ],
+            "t": "task"
+          },
+          {
+            "id": "u",
+            "purges": [
+              [
+                "01a1dea66428-0000-bbbbbbbbbbbbbbbb",
+                "3fce3e4d6924e993152f568005d09925",
+                null
+              ]
+            ],
+            "t": "task"
+          }
+        ]
+      }
+    }
+  }
+}

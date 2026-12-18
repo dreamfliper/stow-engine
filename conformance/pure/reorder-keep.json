@@ -1,0 +1,100 @@
+{
+  "name": "reorder-keep",
+  "rules": [
+    "FK-3"
+  ],
+  "description": "FK-3: which items keep their key after a reorder (null) and the new keys of the others.",
+  "cases": [
+    {
+      "fn": "reorderKeep",
+      "note": "one drag of one item is one new key",
+      "input": {
+        "keys": [
+          "a3",
+          "a0",
+          "a1",
+          "a2"
+        ]
+      },
+      "expect": [
+        "Zz",
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "fn": "reorderKeep",
+      "note": "duplicate keys: only one is kept; a missing key is re-keyed with its neighbour run",
+      "input": {
+        "keys": [
+          "a0",
+          "a0",
+          null,
+          "a1"
+        ]
+      },
+      "expect": [
+        null,
+        "a0G",
+        "a0V",
+        null
+      ]
+    },
+    {
+      "fn": "reorderKeep",
+      "note": "tie-break: len = [1,1,2,2], the chain ends at index 2 (a3), its predecessor is index 0 (a2)",
+      "input": {
+        "keys": [
+          "a2",
+          "a0",
+          "a3",
+          "a1"
+        ]
+      },
+      "expect": [
+        null,
+        "a2V",
+        null,
+        "a4"
+      ]
+    },
+    {
+      "fn": "reorderKeep",
+      "input": {
+        "keys": [
+          null,
+          null
+        ]
+      },
+      "expect": [
+        "a0",
+        "a1"
+      ]
+    },
+    {
+      "fn": "reorderKeep",
+      "note": "an empty list is a no-op",
+      "input": {
+        "keys": []
+      },
+      "expect": []
+    },
+    {
+      "fn": "reorderKeep",
+      "note": "already in order: nothing re-keyed",
+      "input": {
+        "keys": [
+          "a0",
+          "a0V",
+          "a1"
+        ]
+      },
+      "expect": [
+        null,
+        null,
+        null
+      ]
+    }
+  ]
+}

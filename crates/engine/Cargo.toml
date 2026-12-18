@@ -1,0 +1,19 @@
+[package]
+name = "stow-engine"
+description = "A local-first merge engine: causal delivery, multi-value registers, a text version graph with diff3, snapshots and garbage collection, generic over an application schema"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+doctest = false
+
+[dependencies]
+serde_json.workspace = true
+# Change ids and derived ids are SHA-256 based; no default features (no `std` needed for `Sha256::digest`).
+sha2 = { version = "0.10", default-features = false }
+
+[lints]
+workspace = true

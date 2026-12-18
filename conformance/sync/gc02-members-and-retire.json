@@ -1,0 +1,374 @@
+{
+  "name": "gc02-members-and-retire",
+  "rules": [
+    "GC-1",
+    "SY45",
+    "SY46",
+    "§4.6",
+    "§12.8"
+  ],
+  "description": "Three members. B acks A's edits, C never writes again, so nothing is stable at A. A retires C (\"Remove device\"): C no longer holds back GC, and the cut is A.4. C's later edit (based on what it saw, A.4) is still delivered everywhere and merges normally.",
+  "replicas": {
+    "A": {
+      "device": "aaaaaaaaaaaaaaaa",
+      "clock": [
+        "2026-11-15T10:00:01.000Z",
+        "2026-11-15T10:00:03.000Z",
+        "2026-11-15T10:00:04.000Z",
+        "2026-11-15T10:00:05.000Z",
+        "2026-11-15T10:00:09.000Z",
+        "2026-11-15T10:00:10.000Z"
+      ],
+      "ids": []
+    },
+    "B": {
+      "device": "bbbbbbbbbbbbbbbb",
+      "clock": [
+        "2026-11-15T10:00:02.000Z",
+        "2026-11-15T10:00:07.000Z"
+      ],
+      "ids": []
+    },
+    "C": {
+      "device": "cccccccccccccccc",
+      "clock": [
+        "2026-11-15T10:00:02.000Z",
+        "2026-11-15T10:00:12.000Z"
+      ],
+      "ids": []
+    }
+  },
+  "steps": [
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "hello"
+        }
+      ]
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "hello"
+        }
+      ]
+    },
+    {
+      "on": "C",
+      "ops": [
+        {
+          "op": "hello"
+        }
+      ]
+    },
+    {
+      "exchange_all": true
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "T",
+              "base": []
+            },
+            "notes": {
+              "text": "one\n",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:03.000Z",
+            "updated_at": "2026-11-15T10:00:03.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "notes": {
+              "text": "one\ntwo\n",
+              "base": [
+                "$A.2"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "notes": {
+              "text": "one\ntwo\nthree\n",
+              "base": [
+                "$A.3"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "exchange_all": true
+    },
+    {
+      "ack": "B",
+      "expect": true
+    },
+    {
+      "ack": "A",
+      "expect": false,
+      "note": "A has seen no other device's change with ops"
+    },
+    {
+      "exchange_all": true
+    },
+    {
+      "checkpoint": "A",
+      "expect": {
+        "cuts": [],
+        "absent": 0
+      },
+      "note": "C's last change is its hello"
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "retire",
+          "device": "cccccccccccccccc"
+        }
+      ]
+    },
+    {
+      "checkpoint": "A",
+      "expect": {
+        "cuts": [
+          [
+            "task",
+            "t",
+            "notes",
+            "$A.4"
+          ]
+        ],
+        "absent": 2
+      }
+    },
+    {
+      "check": "A",
+      "versions": {
+        "task:t:notes": 1
+      },
+      "projection": {
+        "members": [
+          "aaaaaaaaaaaaaaaa",
+          "bbbbbbbbbbbbbbbb"
+        ]
+      }
+    },
+    {
+      "exchange_all": true
+    },
+    {
+      "on": "C",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "notes": {
+              "text": "one\ntwo\nthree\nfour\n",
+              "base": [
+                "$A.4"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "exchange_all": true
+    }
+  ],
+  "final": {
+    "converged": true,
+    "projection": {
+      "tasks": {
+        "t": {
+          "notes": "one\ntwo\nthree\nfour\n",
+          "notes_versions": [
+            "$C.2"
+          ],
+          "conflicts": []
+        }
+      },
+      "copies": [],
+      "members": [
+        "aaaaaaaaaaaaaaaa",
+        "bbbbbbbbbbbbbbbb"
+      ]
+    },
+    "state": {
+      "covers": [
+        [
+          "aaaaaaaaaaaaaaaa",
+          6,
+          "0d67f503ea940e4decc56eb92ec6ae85"
+        ],
+        [
+          "bbbbbbbbbbbbbbbb",
+          2,
+          "3537262c5e4dea4cc82b057f5fcaf90c"
+        ],
+        [
+          "cccccccccccccccc",
+          2,
+          "d24bc74a23ad99b1cf022051f8117acd"
+        ]
+      ],
+      "state": {
+        "checkpoints": [
+          [
+            "0d67f503ea940e4decc56eb92ec6ae85",
+            [
+              [
+                "task",
+                "t",
+                "notes",
+                "01a1dea65488-0000-aaaaaaaaaaaaaaaa"
+              ]
+            ]
+          ]
+        ],
+        "cleared": [],
+        "hellos": {
+          "aaaaaaaaaaaaaaaa": [
+            "a787c72735b8af811f598460b31122bc"
+          ],
+          "bbbbbbbbbbbbbbbb": [
+            "fe55786a8ea1db9d12911ba40b15a927"
+          ],
+          "cccccccccccccccc": [
+            "23457324b9a212561676e7454cdbaeed"
+          ]
+        },
+        "positions": [],
+        "relations": [],
+        "retired": {
+          "cccccccccccccccc": [
+            "d22fd70eaddf8628c897a94231ef59ea"
+          ]
+        },
+        "rows": [
+          {
+            "id": "t",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  "32ce1e30989195802b41baa6a795d2dd"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:03.000Z",
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  "32ce1e30989195802b41baa6a795d2dd"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  "32ce1e30989195802b41baa6a795d2dd"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  "32ce1e30989195802b41baa6a795d2dd"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:03.000Z",
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  "32ce1e30989195802b41baa6a795d2dd"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1dea650a0-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "one\ntwo\nthree\n",
+                  "a19e5fa6c666f4a33d3477e885a8d5e4"
+                ],
+                [
+                  "01a1dea66fe0-0000-cccccccccccccccc",
+                  [
+                    "01a1dea65488-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "one\ntwo\nthree\nfour\n",
+                  "d24bc74a23ad99b1cf022051f8117acd"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "T",
+                  "32ce1e30989195802b41baa6a795d2dd"
+                ]
+              ]
+            },
+            "x": {}
+          }
+        ],
+        "tombstones": []
+      }
+    }
+  }
+}

@@ -1,0 +1,284 @@
+{
+  "name": "sp01-title-split",
+  "rules": [
+    "SP1",
+    "SP2",
+    "SP3",
+    "SP4",
+    "SP5",
+    "SP20",
+    "SP22",
+    "SP40",
+    "SP44"
+  ],
+  "description": "Concurrent different titles split the task: the later first divergent edit (B's) keeps the original, A's goes to a copy whose id derives from A's version. The copy follows the original's other registers; both carry the mark.",
+  "replicas": {
+    "A": {
+      "device": "aaaaaaaaaaaaaaaa",
+      "clock": [
+        "2026-11-15T10:00:01.000Z",
+        "2026-11-15T10:00:05.000Z"
+      ],
+      "ids": []
+    },
+    "B": {
+      "device": "bbbbbbbbbbbbbbbb",
+      "clock": [
+        "2026-11-15T10:00:06.000Z"
+      ],
+      "ids": []
+    }
+  },
+  "steps": [
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "T",
+              "base": []
+            },
+            "notes": {
+              "text": "a\nb\nc\n",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:01.000Z",
+            "updated_at": "2026-11-15T10:00:01.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "deliver": {
+        "from": "A",
+        "to": "B",
+        "changes": "all"
+      }
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "A's",
+              "base": [
+                "$A.1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "B's",
+              "base": [
+                "$A.1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "exchange": [
+        "A",
+        "B"
+      ]
+    }
+  ],
+  "final": {
+    "converged": true,
+    "projection": {
+      "tasks": {
+        "t": {
+          "title": "B's",
+          "title_versions": [
+            "$B.1"
+          ],
+          "split_from": null,
+          "conflicts": [
+            {
+              "id": "$A.2",
+              "with_task_id": "=split(t,$A.2)",
+              "fields": [
+                "title"
+              ],
+              "partner_state": "active"
+            }
+          ]
+        },
+        "=split(t,$A.2)": {
+          "title": "A's",
+          "title_versions": [
+            "$A.2"
+          ],
+          "notes": "a\nb\nc\n",
+          "notes_versions": [
+            "$A.1"
+          ],
+          "split_from": "t",
+          "created_at": "2026-11-15T10:00:01.000Z",
+          "is_inbox": true,
+          "conflicts": [
+            {
+              "id": "$A.2",
+              "with_task_id": "t",
+              "fields": [
+                "title"
+              ],
+              "partner_state": "active"
+            }
+          ]
+        }
+      },
+      "copies": [
+        {
+          "id": "=split(t,$A.2)",
+          "original": "t",
+          "root": "$A.2",
+          "fields": [
+            "title"
+          ],
+          "materialized": false,
+          "visible": true
+        }
+      ]
+    },
+    "state": {
+      "covers": [
+        [
+          "aaaaaaaaaaaaaaaa",
+          2,
+          "de9327d4546b7c16d1f006512a336469"
+        ],
+        [
+          "bbbbbbbbbbbbbbbb",
+          1,
+          "e9cc222ca5a736782ea12ea3da7a4e5d"
+        ]
+      ],
+      "state": {
+        "checkpoints": [],
+        "cleared": [],
+        "hellos": {},
+        "positions": [],
+        "relations": [],
+        "retired": {},
+        "rows": [
+          {
+            "id": "t",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "a\nb\nc\n",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "T",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ],
+                [
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "A's",
+                  "de9327d4546b7c16d1f006512a336469"
+                ],
+                [
+                  "01a1dea65870-0000-bbbbbbbbbbbbbbbb",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "B's",
+                  "e9cc222ca5a736782ea12ea3da7a4e5d"
+                ]
+              ]
+            },
+            "x": {}
+          }
+        ],
+        "tombstones": []
+      }
+    }
+  }
+}

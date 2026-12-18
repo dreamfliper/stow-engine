@@ -1,0 +1,243 @@
+{
+  "name": "hlc",
+  "rules": [
+    "SY20",
+    "SY21",
+    "SY22"
+  ],
+  "description": "Hybrid logical clock: local events, receive with the 10-minute bound and counter overflow, stamp order.",
+  "cases": [
+    {
+      "fn": "hlcLocal",
+      "note": "pt ahead of the clock: (pt, 0)",
+      "input": {
+        "hlc": {
+          "l": 0,
+          "c": 0
+        },
+        "pt": "2026-11-15T10:15:30.123Z",
+        "device": "9f3e1a2b3c4d5e6f"
+      },
+      "expect": {
+        "stamp": "01a1deb4724b-0000-9f3e1a2b3c4d5e6f",
+        "hlc": {
+          "l": 1794737730123,
+          "c": 0
+        }
+      }
+    },
+    {
+      "fn": "hlcLocal",
+      "note": "same millisecond: the counter moves",
+      "input": {
+        "hlc": {
+          "l": 1794737730123,
+          "c": 0
+        },
+        "pt": 1794737730123,
+        "device": "9f3e1a2b3c4d5e6f"
+      },
+      "expect": {
+        "stamp": "01a1deb4724b-0001-9f3e1a2b3c4d5e6f",
+        "hlc": {
+          "l": 1794737730123,
+          "c": 1
+        }
+      }
+    },
+    {
+      "fn": "hlcLocal",
+      "note": "physical time behind the clock",
+      "input": {
+        "hlc": {
+          "l": 1794737730123,
+          "c": 5
+        },
+        "pt": 1794737729123,
+        "device": "9f3e1a2b3c4d5e6f"
+      },
+      "expect": {
+        "stamp": "01a1deb4724b-0006-9f3e1a2b3c4d5e6f",
+        "hlc": {
+          "l": 1794737730123,
+          "c": 6
+        }
+      }
+    },
+    {
+      "fn": "hlcLocal",
+      "note": "SY21: a counter past 0xffff moves l on by one millisecond",
+      "input": {
+        "hlc": {
+          "l": 1794737730123,
+          "c": 65535
+        },
+        "pt": 1794737730123,
+        "device": "9f3e1a2b3c4d5e6f"
+      },
+      "expect": {
+        "stamp": "01a1deb4724c-0000-9f3e1a2b3c4d5e6f",
+        "hlc": {
+          "l": 1794737730124,
+          "c": 0
+        }
+      }
+    },
+    {
+      "fn": "hlcLocal",
+      "note": "the end of the 48-bit range",
+      "input": {
+        "hlc": {
+          "l": 281474976710655,
+          "c": 65535
+        },
+        "pt": 0,
+        "device": "9f3e1a2b3c4d5e6f"
+      },
+      "expect": {
+        "error": "CLOCK_EXHAUSTED"
+      }
+    },
+    {
+      "fn": "hlcReceive",
+      "note": "remote l ahead: l = m.l, c = m.c + 1",
+      "input": {
+        "hlc": {
+          "l": 100,
+          "c": 3
+        },
+        "m": "0000000000c8-0002-0000000000000001",
+        "pt": 150
+      },
+      "expect": {
+        "hlc": {
+          "l": 200,
+          "c": 3
+        }
+      }
+    },
+    {
+      "fn": "hlcReceive",
+      "note": "equal l: c = max(c, m.c) + 1",
+      "input": {
+        "hlc": {
+          "l": 200,
+          "c": 5
+        },
+        "m": "0000000000c8-0002-0000000000000001",
+        "pt": 100
+      },
+      "expect": {
+        "hlc": {
+          "l": 200,
+          "c": 6
+        }
+      }
+    },
+    {
+      "fn": "hlcReceive",
+      "note": "physical time ahead of both: (pt, 0)",
+      "input": {
+        "hlc": {
+          "l": 100,
+          "c": 3
+        },
+        "m": "00000000005a-0009-0000000000000001",
+        "pt": 500
+      },
+      "expect": {
+        "hlc": {
+          "l": 500,
+          "c": 0
+        }
+      }
+    },
+    {
+      "fn": "hlcReceive",
+      "note": "SY22 bound: m.l > pt + 10 min counts as (pt + 600000, 0)",
+      "input": {
+        "hlc": {
+          "l": 1794737730123,
+          "c": 0
+        },
+        "m": "01a1debf20ab-0009-0000000000000001",
+        "pt": 1794737730123
+      },
+      "expect": {
+        "hlc": {
+          "l": 1794738330123,
+          "c": 1
+        }
+      }
+    },
+    {
+      "fn": "hlcReceive",
+      "note": "exactly at the bound: taken as it is",
+      "input": {
+        "hlc": {
+          "l": 1794737730123,
+          "c": 0
+        },
+        "m": "01a1debd9a0b-0009-0000000000000001",
+        "pt": 1794737730123
+      },
+      "expect": {
+        "hlc": {
+          "l": 1794738330123,
+          "c": 10
+        }
+      }
+    },
+    {
+      "fn": "hlcReceive",
+      "note": "counter overflow on receive moves l",
+      "input": {
+        "hlc": {
+          "l": 200,
+          "c": 65535
+        },
+        "m": "0000000000c8-ffff-0000000000000001",
+        "pt": 0
+      },
+      "expect": {
+        "hlc": {
+          "l": 201,
+          "c": 0
+        }
+      }
+    },
+    {
+      "fn": "hlcCompare",
+      "input": {
+        "a": "000000000001-0009-ffffffffffffffff",
+        "b": "000000000002-0000-0000000000000001"
+      },
+      "expect": -1
+    },
+    {
+      "fn": "hlcCompare",
+      "input": {
+        "a": "000000000002-0001-0000000000000001",
+        "b": "000000000002-0000-ffffffffffffffff"
+      },
+      "expect": 1
+    },
+    {
+      "fn": "hlcCompare",
+      "note": "SY20: the device id breaks a tie",
+      "input": {
+        "a": "000000000002-0000-aaaaaaaaaaaaaaaa",
+        "b": "000000000002-0000-bbbbbbbbbbbbbbbb"
+      },
+      "expect": -1
+    },
+    {
+      "fn": "hlcCompare",
+      "input": {
+        "a": "000000000002-0000-0000000000000001",
+        "b": "000000000002-0000-0000000000000001"
+      },
+      "expect": 0
+    }
+  ]
+}

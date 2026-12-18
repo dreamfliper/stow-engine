@@ -1,0 +1,378 @@
+{
+  "name": "sy19-fork-restore",
+  "rules": [
+    "SY40",
+    "SY41",
+    "SY42",
+    "SY43",
+    "SY45",
+    "SY46",
+    "TX1"
+  ],
+  "description": "A2 is A's file restored after A.1; it syncs before writing and adopts A.2 (no fork). A3 is another restored copy that writes first: dseq 2 again, with the very stamp of A.2 (same clock state and physical time), so every replica holds two branches of device aaaa. A3 rotates to dddd (hello, retire aaaa). The two title versions share a stamp: the greater text wins the tie (Y), X goes to a copy; the two due_at heads share a stamp: the greater canonical JSON wins.",
+  "replicas": {
+    "A": {
+      "device": "aaaaaaaaaaaaaaaa",
+      "clock": [
+        "2026-11-15T10:00:01.000Z",
+        "2026-11-15T10:00:05.000Z"
+      ],
+      "ids": []
+    },
+    "B": {
+      "device": "bbbbbbbbbbbbbbbb",
+      "clock": [],
+      "ids": []
+    },
+    "A2": {
+      "device": null,
+      "clock": [
+        "2026-11-15T10:00:30.000Z"
+      ],
+      "ids": []
+    },
+    "A3": {
+      "device": null,
+      "clock": [
+        "2026-11-15T10:00:05.000Z",
+        "2026-11-15T10:00:40.000Z"
+      ],
+      "ids": [
+        "dddddddddddddddd"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "T",
+              "base": []
+            },
+            "notes": {
+              "text": "",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:01.000Z",
+            "updated_at": "2026-11-15T10:00:01.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "clone": {
+        "from": "A",
+        "as": "A2"
+      }
+    },
+    {
+      "clone": {
+        "from": "A",
+        "as": "A3"
+      }
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "X",
+              "base": [
+                "$A.1"
+              ]
+            },
+            "due_at": "2026-11-20"
+          }
+        }
+      ],
+      "expect": {
+        "dseq": 2,
+        "hlc": "01a1dea65488-0000-aaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "exchange": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "exchange": [
+        "A2",
+        "B"
+      ],
+      "note": "SY41: A2 holds A.2, which extends its tip"
+    },
+    {
+      "check": "A2",
+      "forked": []
+    },
+    {
+      "on": "A2",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "notes": {
+              "text": "n\n",
+              "base": [
+                "$A.1"
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "dseq": 3,
+        "prev": "#A.2"
+      }
+    },
+    {
+      "on": "A3",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "Y",
+              "base": [
+                "$A.1"
+              ]
+            },
+            "due_at": "2026-11-25"
+          }
+        }
+      ],
+      "expect": {
+        "dseq": 2,
+        "prev": "#A.1",
+        "hlc": "01a1dea65488-0000-aaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "exchange": [
+        "A3",
+        "B"
+      ]
+    },
+    {
+      "check": "B",
+      "forked": [
+        "aaaaaaaaaaaaaaaa"
+      ]
+    },
+    {
+      "rotate": "A3"
+    },
+    {
+      "exchange_all": true
+    }
+  ],
+  "final": {
+    "converged": true,
+    "projection": {
+      "members": [
+        "dddddddddddddddd"
+      ],
+      "tasks": {
+        "t": {
+          "title": "Y",
+          "due_at": "2026-11-25",
+          "notes": "n\n",
+          "conflicts": [
+            {
+              "id": "$A.2",
+              "with_task_id": "=split(t,$A.2)",
+              "fields": [
+                "title"
+              ],
+              "partner_state": "active"
+            }
+          ]
+        },
+        "=split(t,$A.2)": {
+          "title": "X",
+          "due_at": "2026-11-25",
+          "split_from": "t",
+          "conflicts": [
+            {
+              "id": "$A.2",
+              "with_task_id": "t",
+              "fields": [
+                "title"
+              ],
+              "partner_state": "active"
+            }
+          ]
+        }
+      }
+    },
+    "state": {
+      "covers": [
+        [
+          "aaaaaaaaaaaaaaaa",
+          2,
+          "52c13b34042ebf08d83679f856fd1791"
+        ],
+        [
+          "aaaaaaaaaaaaaaaa",
+          3,
+          "aef9cff29e4ca3e49e17cdace75601f2"
+        ],
+        [
+          "dddddddddddddddd",
+          2,
+          "c5b67c6471e1182fa274a075a2ae1cd1"
+        ]
+      ],
+      "state": {
+        "checkpoints": [],
+        "cleared": [],
+        "hellos": {
+          "dddddddddddddddd": [
+            "42cc9f929efbecc6883680ecc5b06a80"
+          ]
+        },
+        "positions": [],
+        "relations": [],
+        "retired": {
+          "aaaaaaaaaaaaaaaa": [
+            "c5b67c6471e1182fa274a075a2ae1cd1"
+          ]
+        },
+        "rows": [
+          {
+            "id": "t",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5587dd3d48b060cefb69b2d84b7d6dc5"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5587dd3d48b060cefb69b2d84b7d6dc5"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5587dd3d48b060cefb69b2d84b7d6dc5"
+                ]
+              ],
+              "due_at": [
+                [
+                  "2026-11-20",
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "38a6a1041f0fba4c13ec780a833360db"
+                ],
+                [
+                  "2026-11-25",
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "52c13b34042ebf08d83679f856fd1791"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5587dd3d48b060cefb69b2d84b7d6dc5"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5587dd3d48b060cefb69b2d84b7d6dc5"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "",
+                  "5587dd3d48b060cefb69b2d84b7d6dc5"
+                ],
+                [
+                  "01a1dea6b630-0000-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "n\n",
+                  "aef9cff29e4ca3e49e17cdace75601f2"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "T",
+                  "5587dd3d48b060cefb69b2d84b7d6dc5"
+                ],
+                [
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "X",
+                  "38a6a1041f0fba4c13ec780a833360db"
+                ],
+                [
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "Y",
+                  "52c13b34042ebf08d83679f856fd1791"
+                ]
+              ]
+            },
+            "x": {}
+          }
+        ],
+        "tombstones": []
+      }
+    }
+  }
+}

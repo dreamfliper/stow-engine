@@ -1,0 +1,14 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The toolchain is the one rust-toolchain.toml pins; rustup on the runner installs it on first use.
+      - run: cargo test --locked
+      - run: cargo run --locked -p stow-engine --example notes

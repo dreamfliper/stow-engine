@@ -1,0 +1,357 @@
+{
+  "name": "sp10-redirect-unaware-device-continues",
+  "rules": [
+    "SP21",
+    "SP6",
+    "SP29"
+  ],
+  "description": "A keeps saving on the losing side without ever seeing B: each of its versions extends the branch, so it shows in the same copy (the redirect), never in the original.",
+  "replicas": {
+    "A": {
+      "device": "aaaaaaaaaaaaaaaa",
+      "clock": [
+        "2026-11-15T10:00:01.000Z",
+        "2026-11-15T10:00:05.000Z",
+        "2026-11-15T10:00:07.000Z",
+        "2026-11-15T10:00:09.000Z"
+      ],
+      "ids": []
+    },
+    "B": {
+      "device": "bbbbbbbbbbbbbbbb",
+      "clock": [
+        "2026-11-15T10:00:06.000Z"
+      ],
+      "ids": []
+    },
+    "C": {
+      "device": "cccccccccccccccc",
+      "clock": [],
+      "ids": []
+    }
+  },
+  "steps": [
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "T",
+              "base": []
+            },
+            "notes": {
+              "text": "a\nb\nc\n",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:01.000Z",
+            "updated_at": "2026-11-15T10:00:01.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "deliver": {
+        "from": "A",
+        "to": "B",
+        "changes": "all"
+      }
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "notes": {
+              "text": "a\nX\nc\n",
+              "base": [
+                "$A.1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "notes": {
+              "text": "a\nY\nc\n",
+              "base": [
+                "$A.1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "deliver": {
+        "from": "B",
+        "to": "C",
+        "changes": "all"
+      }
+    },
+    {
+      "deliver": {
+        "from": "A",
+        "to": "C",
+        "changes": [
+          "A.2"
+        ]
+      }
+    },
+    {
+      "check": "C",
+      "projection": {
+        "tasks": {
+          "t": {
+            "notes": "a\nY\nc\n"
+          },
+          "=split(t,$A.2)": {
+            "notes": "a\nX\nc\n"
+          }
+        }
+      }
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "notes": {
+              "text": "a\nX\nc\nd\n",
+              "base": [
+                "$A.2"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "notes": {
+              "text": "a\nX2\nc\nd\n",
+              "base": [
+                "$A.3"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "deliver": {
+        "from": "A",
+        "to": "C",
+        "changes": [
+          "A.3"
+        ]
+      }
+    },
+    {
+      "check": "C",
+      "projection": {
+        "tasks": {
+          "t": {
+            "notes": "a\nY\nc\n"
+          },
+          "=split(t,$A.2)": {
+            "notes": "a\nX\nc\nd\n",
+            "notes_versions": [
+              "$A.3"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "deliver": {
+        "from": "A",
+        "to": "C",
+        "changes": [
+          "A.4"
+        ]
+      }
+    },
+    {
+      "exchange_all": true
+    }
+  ],
+  "final": {
+    "converged": true,
+    "projection": {
+      "tasks": {
+        "t": {
+          "notes": "a\nY\nc\n",
+          "notes_versions": [
+            "$B.1"
+          ]
+        },
+        "=split(t,$A.2)": {
+          "notes": "a\nX2\nc\nd\n",
+          "notes_versions": [
+            "$A.4"
+          ]
+        }
+      }
+    },
+    "state": {
+      "covers": [
+        [
+          "aaaaaaaaaaaaaaaa",
+          4,
+          "0187d1456e473254a5ea8bc674a0dbf7"
+        ],
+        [
+          "bbbbbbbbbbbbbbbb",
+          1,
+          "e89b1d808504c9bb2d674c94e7aec7e8"
+        ]
+      ],
+      "state": {
+        "checkpoints": [],
+        "cleared": [],
+        "hellos": {},
+        "positions": [],
+        "relations": [],
+        "retired": {},
+        "rows": [
+          {
+            "id": "t",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "a\nb\nc\n",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ],
+                [
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "a\nX\nc\n",
+                  "6f8090410db30172697ba2954d04ff0a"
+                ],
+                [
+                  "01a1dea65870-0000-bbbbbbbbbbbbbbbb",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "a\nY\nc\n",
+                  "e89b1d808504c9bb2d674c94e7aec7e8"
+                ],
+                [
+                  "01a1dea65c58-0000-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1dea65488-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "a\nX\nc\nd\n",
+                  "3e24296ef1db25a76d38678a484fdf52"
+                ],
+                [
+                  "01a1dea66428-0000-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1dea65c58-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "a\nX2\nc\nd\n",
+                  "0187d1456e473254a5ea8bc674a0dbf7"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "T",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ]
+              ]
+            },
+            "x": {}
+          }
+        ],
+        "tombstones": []
+      }
+    }
+  }
+}

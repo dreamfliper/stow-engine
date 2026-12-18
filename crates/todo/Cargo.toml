@@ -1,0 +1,18 @@
+[package]
+name = "stow-todo"
+description = "The to-do schema of Stow on stow-engine: the register catalogue, the read-time projection that splits text conflicts into copies, and the conformance vectors' runner"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+doctest = false
+
+[dependencies]
+stow-engine = { path = "../engine" }
+serde_json.workspace = true
+
+[lints]
+workspace = true

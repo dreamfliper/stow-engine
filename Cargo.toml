@@ -1,0 +1,24 @@
+[workspace]
+resolver = "3"
+members = ["crates/engine", "crates/todo"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/dreamfliper/stow-engine"
+publish = false
+
+[workspace.dependencies]
+# `preserve_order`: maps keep insertion order; canonical JSON sorts keys itself, so nothing on the wire depends on it.
+serde_json = { version = "1", features = ["preserve_order"] }
+
+# Any rustc warning is an error.
+[workspace.lints.rust]
+warnings = "deny"
+
+# The tests spend their time running, not building, so they are optimised; the checks they rely on stay on.
+[profile.test]
+opt-level = 2
+debug-assertions = true
+overflow-checks = true

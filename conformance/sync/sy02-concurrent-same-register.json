@@ -1,0 +1,266 @@
+{
+  "name": "sy02-concurrent-same-register",
+  "rules": [
+    "SY20",
+    "SY22",
+    "§5.1"
+  ],
+  "description": "Concurrent writes of one register: the greater stamp wins; equal (l, c) is decided by the device id (bbbb > aaaa). B's clock: receiving A.1 (l = 10:00:01) with no clock read yet gives (l, 1); its local event at 10:00:05 is (10:00:05, 0), equal to A's.",
+  "replicas": {
+    "A": {
+      "device": "aaaaaaaaaaaaaaaa",
+      "clock": [
+        "2026-11-15T10:00:01.000Z",
+        "2026-11-15T10:00:05.000Z",
+        "2026-11-15T10:00:09.000Z"
+      ],
+      "ids": []
+    },
+    "B": {
+      "device": "bbbbbbbbbbbbbbbb",
+      "clock": [
+        "2026-11-15T10:00:05.000Z",
+        "2026-11-15T10:00:08.000Z"
+      ],
+      "ids": []
+    }
+  },
+  "steps": [
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "T",
+              "base": []
+            },
+            "notes": {
+              "text": "",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:01.000Z",
+            "updated_at": "2026-11-15T10:00:01.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "deliver": {
+        "from": "A",
+        "to": "B",
+        "changes": "all"
+      }
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "due_at": "2026-11-20"
+          }
+        }
+      ],
+      "expect": {
+        "hlc": "01a1dea65488-0000-aaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "due_at": "2026-11-21"
+          }
+        }
+      ],
+      "expect": {
+        "hlc": "01a1dea65488-0000-bbbbbbbbbbbbbbbb"
+      }
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "life": {
+              "status": "done",
+              "completed_at": "2026-11-15T10:00:09.000Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "life": {
+              "status": "cancelled",
+              "completed_at": "2026-11-15T10:00:08.000Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "exchange": [
+        "A",
+        "B"
+      ],
+      "via": "relay"
+    }
+  ],
+  "final": {
+    "converged": true,
+    "projection": {
+      "tasks": {
+        "t": {
+          "due_at": "2026-11-21",
+          "status": "done",
+          "completed_at": "2026-11-15T10:00:09.000Z"
+        }
+      }
+    },
+    "state": {
+      "covers": [
+        [
+          "aaaaaaaaaaaaaaaa",
+          3,
+          "5750a1a2b64c365d455d52a2a67bec75"
+        ],
+        [
+          "bbbbbbbbbbbbbbbb",
+          2,
+          "a1eb740168158ef86c5d55e0e4243dd2"
+        ]
+      ],
+      "state": {
+        "checkpoints": [],
+        "cleared": [],
+        "hellos": {},
+        "positions": [],
+        "relations": [],
+        "retired": {},
+        "rows": [
+          {
+            "id": "t",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5587dd3d48b060cefb69b2d84b7d6dc5"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5587dd3d48b060cefb69b2d84b7d6dc5"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5587dd3d48b060cefb69b2d84b7d6dc5"
+                ]
+              ],
+              "due_at": [
+                [
+                  "2026-11-20",
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "97d85978da65b5c29636cc6bc909b5f4"
+                ],
+                [
+                  "2026-11-21",
+                  "01a1dea65488-0000-bbbbbbbbbbbbbbbb",
+                  "c60025ec1e6ac2caa0f5952c4efdb233"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": "2026-11-15T10:00:08.000Z",
+                    "status": "cancelled"
+                  },
+                  "01a1dea66040-0000-bbbbbbbbbbbbbbbb",
+                  "a1eb740168158ef86c5d55e0e4243dd2"
+                ],
+                [
+                  {
+                    "completed_at": "2026-11-15T10:00:09.000Z",
+                    "status": "done"
+                  },
+                  "01a1dea66428-0000-aaaaaaaaaaaaaaaa",
+                  "5750a1a2b64c365d455d52a2a67bec75"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5587dd3d48b060cefb69b2d84b7d6dc5"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "",
+                  "5587dd3d48b060cefb69b2d84b7d6dc5"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "T",
+                  "5587dd3d48b060cefb69b2d84b7d6dc5"
+                ]
+              ]
+            },
+            "x": {}
+          }
+        ],
+        "tombstones": []
+      }
+    }
+  }
+}

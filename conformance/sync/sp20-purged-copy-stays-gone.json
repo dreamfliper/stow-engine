@@ -1,0 +1,442 @@
+{
+  "name": "sp20-purged-copy-stays-gone",
+  "rules": [
+    "SP30",
+    "Q1",
+    "SY62",
+    "SY80",
+    "SP21"
+  ],
+  "description": "§7.15 case 6 (found by a property test, seed 130067353458): the original says delta, its copy (B's earlier edit) eps, their ancestor beta/gamma. A purges the copy (rules 2). A then types the ancestor's text into the original: under rules 1 the purged branch, still a head stored on t, merged cleanly with it and the original showed eps. SP30: the branch the copy held in the purge's past is superseded, so the original shows what was typed. C, which never saw the split or the purge, keeps typing on the eps side; its version only continues the purged branch, so it stays gone too. No copy and no mark remain.",
+  "replicas": {
+    "A": {
+      "device": "aaaaaaaaaaaaaaaa",
+      "clock": [
+        "2026-11-15T10:00:01.000Z",
+        "2026-11-15T10:00:06.000Z",
+        "2026-11-15T10:00:08.000Z",
+        "2026-11-15T10:00:09.000Z"
+      ],
+      "ids": []
+    },
+    "B": {
+      "device": "bbbbbbbbbbbbbbbb",
+      "clock": [
+        "2026-11-15T10:00:05.000Z"
+      ],
+      "ids": []
+    },
+    "C": {
+      "device": "cccccccccccccccc",
+      "clock": [
+        "2026-11-15T10:00:07.000Z"
+      ],
+      "ids": []
+    }
+  },
+  "steps": [
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "T",
+              "base": []
+            },
+            "notes": {
+              "text": "beta\ngamma\n",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:01.000Z",
+            "updated_at": "2026-11-15T10:00:01.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "deliver": {
+        "from": "A",
+        "to": "B",
+        "changes": "all"
+      }
+    },
+    {
+      "deliver": {
+        "from": "A",
+        "to": "C",
+        "changes": "all"
+      }
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "notes": {
+              "text": "eps\n",
+              "base": [
+                "$A.1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "notes": {
+              "text": "delta\n",
+              "base": [
+                "$A.1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "deliver": {
+        "from": "B",
+        "to": "C",
+        "changes": [
+          "B.1"
+        ]
+      }
+    },
+    {
+      "exchange": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "check": "A",
+      "projection": {
+        "tasks": {
+          "t": {
+            "notes": "delta\n",
+            "notes_versions": [
+              "$A.2"
+            ],
+            "conflicts": [
+              {
+                "id": "$B.1",
+                "with_task_id": "=split(t,$B.1)",
+                "fields": [
+                  "notes"
+                ],
+                "partner_state": "active"
+              }
+            ]
+          },
+          "=split(t,$B.1)": {
+            "notes": "eps\n",
+            "notes_versions": [
+              "$B.1"
+            ],
+            "conflicts": [
+              {
+                "id": "$B.1",
+                "with_task_id": "t",
+                "fields": [
+                  "notes"
+                ],
+                "partner_state": "active"
+              }
+            ]
+          }
+        },
+        "copies": [
+          {
+            "id": "=split(t,$B.1)",
+            "original": "t",
+            "root": "$B.1",
+            "fields": [
+              "notes"
+            ],
+            "materialized": false,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "on": "A",
+      "rules": 2,
+      "ops": [
+        {
+          "op": "purge",
+          "t": "task",
+          "id": "=split(t,$B.1)",
+          "successor": null
+        }
+      ],
+      "note": "emptying the Trash after the copy was trashed; the copy was never written, so only the purge is needed"
+    },
+    {
+      "check": "A",
+      "projection": {
+        "tasks": {
+          "t": {
+            "notes": "delta\n",
+            "notes_versions": [
+              "$A.2"
+            ],
+            "conflicts": []
+          }
+        },
+        "copies": []
+      }
+    },
+    {
+      "on": "A",
+      "rules": 2,
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "notes": {
+              "text": "beta\ngamma\n",
+              "base": [
+                "$A.2"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "check": "A",
+      "projection": {
+        "tasks": {
+          "t": {
+            "notes": "beta\ngamma\n",
+            "notes_versions": [
+              "$A.4"
+            ],
+            "conflicts": []
+          }
+        },
+        "copies": []
+      }
+    },
+    {
+      "on": "C",
+      "rules": 2,
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "notes": {
+              "text": "eps\nmore\n",
+              "base": [
+                "$B.1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "check": "C",
+      "projection": {
+        "tasks": {
+          "t": {
+            "notes": "eps\nmore\n",
+            "notes_versions": [
+              "$C.1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "exchange_all": true
+    }
+  ],
+  "final": {
+    "converged": true,
+    "projection": {
+      "tasks": {
+        "t": {
+          "notes": "beta\ngamma\n",
+          "notes_versions": [
+            "$A.4"
+          ],
+          "conflicts": []
+        }
+      },
+      "copies": []
+    },
+    "state": {
+      "covers": [
+        [
+          "aaaaaaaaaaaaaaaa",
+          4,
+          "a29b188ab67c66a20d97f2f3ed3ac6dc"
+        ],
+        [
+          "bbbbbbbbbbbbbbbb",
+          1,
+          "967f3cb59a6b55d27003f456f2817452"
+        ],
+        [
+          "cccccccccccccccc",
+          1,
+          "9953099ff918965c5c9d38b7996a6c12"
+        ]
+      ],
+      "state": {
+        "checkpoints": [],
+        "cleared": [],
+        "hellos": {},
+        "positions": [],
+        "relations": [],
+        "retired": {},
+        "rows": [
+          {
+            "id": "t",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "69c16a3bfad552f8ad81c6ed33efe8eb"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "69c16a3bfad552f8ad81c6ed33efe8eb"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "69c16a3bfad552f8ad81c6ed33efe8eb"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "69c16a3bfad552f8ad81c6ed33efe8eb"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "69c16a3bfad552f8ad81c6ed33efe8eb"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "beta\ngamma\n",
+                  "69c16a3bfad552f8ad81c6ed33efe8eb"
+                ],
+                [
+                  "01a1dea65488-0000-bbbbbbbbbbbbbbbb",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "eps\n",
+                  "967f3cb59a6b55d27003f456f2817452"
+                ],
+                [
+                  "01a1dea65870-0000-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "delta\n",
+                  "712a008e94bf7e387a102630bcc0a4a1"
+                ],
+                [
+                  "01a1dea65c58-0000-cccccccccccccccc",
+                  [
+                    "01a1dea65488-0000-bbbbbbbbbbbbbbbb"
+                  ],
+                  "eps\nmore\n",
+                  "9953099ff918965c5c9d38b7996a6c12"
+                ],
+                [
+                  "01a1dea66428-0000-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1dea65870-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "beta\ngamma\n",
+                  "a29b188ab67c66a20d97f2f3ed3ac6dc"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "T",
+                  "69c16a3bfad552f8ad81c6ed33efe8eb"
+                ]
+              ]
+            },
+            "x": {}
+          }
+        ],
+        "tombstones": [
+          {
+            "id": "a5dd14ff-aaea-8869-bf8a-7332998de184",
+            "purges": [
+              [
+                "01a1dea66040-0000-aaaaaaaaaaaaaaaa",
+                "3f6407a9e8aab30adc9b0bbb89a28e17",
+                null
+              ]
+            ],
+            "t": "task"
+          }
+        ]
+      }
+    }
+  }
+}

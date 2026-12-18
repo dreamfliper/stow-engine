@@ -1,0 +1,301 @@
+{
+  "name": "sy14-rules-99-held",
+  "rules": [
+    "SY80",
+    "SY2",
+    "SY6"
+  ],
+  "description": "A change with rules 99 is held and forwarded but not delivered; a change depending on it waits; the device's own work continues.",
+  "replicas": {
+    "A": {
+      "device": "aaaaaaaaaaaaaaaa",
+      "clock": [
+        "2026-11-15T10:00:05.000Z"
+      ],
+      "ids": []
+    },
+    "B": {
+      "device": "bbbbbbbbbbbbbbbb",
+      "clock": [
+        "2026-11-15T10:00:01.000Z"
+      ],
+      "ids": []
+    },
+    "C": {
+      "device": "cccccccccccccccc",
+      "clock": [],
+      "ids": []
+    }
+  },
+  "steps": [
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "hello"
+        }
+      ]
+    },
+    {
+      "deliver": {
+        "from": "B",
+        "to": "A",
+        "changes": "all"
+      }
+    },
+    {
+      "inject": {
+        "to": "A",
+        "envelope": {
+          "name": "R99",
+          "v": 1,
+          "device": "bbbbbbbbbbbbbbbb",
+          "dseq": 2,
+          "prev": "#B.1",
+          "deps": [],
+          "hlc": "01a1dea648d0-0000-bbbbbbbbbbbbbbbb",
+          "enc": "json-v1",
+          "body": {
+            "rules": 99,
+            "ops": [
+              {
+                "op": "teleport"
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "status": "unsupported",
+        "stored": 1
+      }
+    },
+    {
+      "inject": {
+        "to": "A",
+        "envelope": {
+          "name": "B3",
+          "v": 1,
+          "device": "bbbbbbbbbbbbbbbb",
+          "dseq": 3,
+          "prev": "#R99",
+          "deps": [],
+          "hlc": "01a1dea64cb8-0000-bbbbbbbbbbbbbbbb",
+          "enc": "json-v1",
+          "body": {
+            "rules": 1,
+            "ops": [
+              {
+                "op": "set",
+                "t": "task",
+                "id": "tb",
+                "v": {
+                  "title": {
+                    "text": "after the rules-99 change",
+                    "base": []
+                  },
+                  "notes": {
+                    "text": "",
+                    "base": []
+                  },
+                  "bucket": {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "scheduled_at": null,
+                    "project_id": null
+                  },
+                  "life": {
+                    "status": "open",
+                    "completed_at": null
+                  },
+                  "deleted_at": null,
+                  "created_at": "2026-11-15T10:00:03.000Z",
+                  "updated_at": "2026-11-15T10:00:03.000Z"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "status": "buffered"
+      }
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "ta",
+          "v": {
+            "title": {
+              "text": "A keeps working",
+              "base": []
+            },
+            "notes": {
+              "text": "",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:05.000Z",
+            "updated_at": "2026-11-15T10:00:05.000Z"
+          }
+        }
+      ],
+      "expect": {
+        "status": "delivered",
+        "deps": [
+          [
+            "bbbbbbbbbbbbbbbb",
+            1,
+            "#B.1"
+          ]
+        ]
+      }
+    },
+    {
+      "exchange": [
+        "A",
+        "C"
+      ]
+    },
+    {
+      "check": "C",
+      "status": {
+        "R99": "unsupported",
+        "B3": "buffered",
+        "A.1": "delivered"
+      },
+      "delivered": 2
+    },
+    {
+      "exchange_all": true
+    },
+    {
+      "check": "B",
+      "status": {
+        "R99": "unsupported",
+        "B3": "buffered"
+      }
+    }
+  ],
+  "final": {
+    "converged": true,
+    "projection": {
+      "tasks": {
+        "ta": {}
+      },
+      "members": [
+        "bbbbbbbbbbbbbbbb"
+      ]
+    },
+    "state": {
+      "covers": [
+        [
+          "aaaaaaaaaaaaaaaa",
+          1,
+          "c90678a26344a7d730a478d84b0dffce"
+        ],
+        [
+          "bbbbbbbbbbbbbbbb",
+          1,
+          "3f1e9d5824c614535201fe2d3733fb72"
+        ]
+      ],
+      "state": {
+        "checkpoints": [],
+        "cleared": [],
+        "hellos": {
+          "bbbbbbbbbbbbbbbb": [
+            "3f1e9d5824c614535201fe2d3733fb72"
+          ]
+        },
+        "positions": [],
+        "relations": [],
+        "retired": {},
+        "rows": [
+          {
+            "id": "ta",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "c90678a26344a7d730a478d84b0dffce"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:05.000Z",
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "c90678a26344a7d730a478d84b0dffce"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "c90678a26344a7d730a478d84b0dffce"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "c90678a26344a7d730a478d84b0dffce"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:05.000Z",
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "c90678a26344a7d730a478d84b0dffce"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "",
+                  "c90678a26344a7d730a478d84b0dffce"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "A keeps working",
+                  "c90678a26344a7d730a478d84b0dffce"
+                ]
+              ]
+            },
+            "x": {}
+          }
+        ],
+        "tombstones": []
+      }
+    }
+  }
+}

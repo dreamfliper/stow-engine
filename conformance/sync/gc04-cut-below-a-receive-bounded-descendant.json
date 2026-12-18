@@ -1,0 +1,407 @@
+{
+  "name": "gc04-cut-below-a-receive-bounded-descendant",
+  "rules": [
+    "GC-1",
+    "GC-2",
+    "SY22",
+    "§7.16"
+  ],
+  "description": "The author's exactness check of GC-2 as applied (§7.16): the versions below a cut must be exactly those with a smaller stamp, as sets. A's clock is 5 years ahead, B's a day behind. B writes v1 = B.2; A writes A.2 on it (far-future stamp); B concurrently writes B.3 on v1; C merges both as C.2, whose stamp the receive bound (SY22) keeps far below A.2; B, which also caps the stamps it receives, writes B.4 on C.2 with a stamp below C.2's. Every version is stable after A's ack. Scanning by stamp, A.2 is not comparable with B.3; C.2 is comparable with every version, and three versions are its strict ancestors (B.2, A.2, B.3) while three have a smaller stamp (B.2, B.3, B.4): equal counts, different sets. Cutting at C.2 would make B.4, the only head, absent (its change is in the checkpoint's past and its stamp is below the cut), so the replica would show C.2's text while one that never collapsed shows B.4's. The author must find no cut (`sync_props` P11 seeds 13000054 and 77777780). Before the fix C found the cut, authored a checkpoint and read a clock value this vector does not have.",
+  "replicas": {
+    "A": {
+      "device": "aaaaaaaaaaaaaaaa",
+      "clock": [
+        "2031-11-14T10:00:01.000Z",
+        "2031-11-14T10:00:05.000Z",
+        "2031-11-14T10:00:20.000Z"
+      ],
+      "ids": []
+    },
+    "B": {
+      "device": "bbbbbbbbbbbbbbbb",
+      "clock": [
+        "2026-11-14T10:00:01.000Z",
+        "2026-11-14T10:00:02.000Z",
+        "2026-11-14T10:00:04.000Z",
+        "2026-11-14T10:00:10.000Z"
+      ],
+      "ids": []
+    },
+    "C": {
+      "device": "cccccccccccccccc",
+      "clock": [
+        "2026-11-15T10:00:01.000Z",
+        "2026-11-15T10:00:08.000Z"
+      ],
+      "ids": []
+    }
+  },
+  "steps": [
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "hello"
+        }
+      ]
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "hello"
+        }
+      ]
+    },
+    {
+      "on": "C",
+      "ops": [
+        {
+          "op": "hello"
+        }
+      ]
+    },
+    {
+      "exchange_all": true
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "T",
+              "base": []
+            },
+            "notes": {
+              "text": "a\nb\nc\n",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-14T10:00:02.000Z",
+            "updated_at": "2026-11-14T10:00:02.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "exchange": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "notes": {
+              "text": "A\nb\nc\n",
+              "base": [
+                "$B.2"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "notes": {
+              "text": "a\nb\nC\n",
+              "base": [
+                "$B.2"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "exchange": [
+        "A",
+        "C"
+      ]
+    },
+    {
+      "exchange": [
+        "B",
+        "C"
+      ]
+    },
+    {
+      "on": "C",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "notes": {
+              "text": "A\nb\nC\n",
+              "base": [
+                "$A.2",
+                "$B.3"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "exchange": [
+        "B",
+        "C"
+      ]
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "notes": {
+              "text": "A\nB\nC\n",
+              "base": [
+                "$C.2"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "exchange": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "ack": "A",
+      "expect": true,
+      "note": "A received C.2 and B.4"
+    },
+    {
+      "exchange_all": true
+    },
+    {
+      "check": "C",
+      "versions": {
+        "task:t:notes": 5,
+        "task:t:title": 1
+      },
+      "projection": {
+        "tasks": {
+          "t": {
+            "notes": "A\nB\nC\n",
+            "notes_versions": [
+              "$B.4"
+            ],
+            "conflicts": []
+          }
+        },
+        "copies": []
+      },
+      "note": "B.4's stamp is below C.2's although it descends from it (SY22's receive bound)"
+    },
+    {
+      "checkpoint": "C",
+      "expect": {
+        "cuts": [],
+        "absent": 0
+      },
+      "note": "C.2 is comparable with every version, but the versions below it (B.2, A.2, B.3) are not those with a smaller stamp (B.2, B.3, B.4); the scan stops at the first comparable candidate, so no cut"
+    },
+    {
+      "check": "C",
+      "versions": {
+        "task:t:notes": 5
+      }
+    }
+  ],
+  "final": {
+    "converged": true,
+    "projection": {
+      "tasks": {
+        "t": {
+          "notes": "A\nB\nC\n",
+          "notes_versions": [
+            "$B.4"
+          ],
+          "conflicts": []
+        }
+      },
+      "copies": [],
+      "members": [
+        "aaaaaaaaaaaaaaaa",
+        "bbbbbbbbbbbbbbbb",
+        "cccccccccccccccc"
+      ]
+    },
+    "state": {
+      "covers": [
+        [
+          "aaaaaaaaaaaaaaaa",
+          3,
+          "98aa00dfb3036a012c1ba966ae71be91"
+        ],
+        [
+          "bbbbbbbbbbbbbbbb",
+          4,
+          "e635c90ea21a15ddad4601645f9ce59b"
+        ],
+        [
+          "cccccccccccccccc",
+          2,
+          "5fecd58597201376798fe75c11c64fea"
+        ]
+      ],
+      "state": {
+        "checkpoints": [],
+        "cleared": [],
+        "hellos": {
+          "aaaaaaaaaaaaaaaa": [
+            "d31965a66b1317d775c1d5832509efae"
+          ],
+          "bbbbbbbbbbbbbbbb": [
+            "e56decc594ef4420099d19144679350a"
+          ],
+          "cccccccccccccccc": [
+            "a454b88dba23b61984e94edf653f11be"
+          ]
+        },
+        "positions": [],
+        "relations": [],
+        "retired": {},
+        "rows": [
+          {
+            "id": "t",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1d98910a8-0003-bbbbbbbbbbbbbbbb",
+                  "cd75d7f292b34dd47c61ed1bcd9b7886"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-14T10:00:02.000Z",
+                  "01a1d98910a8-0003-bbbbbbbbbbbbbbbb",
+                  "cd75d7f292b34dd47c61ed1bcd9b7886"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1d98910a8-0003-bbbbbbbbbbbbbbbb",
+                  "cd75d7f292b34dd47c61ed1bcd9b7886"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1d98910a8-0003-bbbbbbbbbbbbbbbb",
+                  "cd75d7f292b34dd47c61ed1bcd9b7886"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-14T10:00:02.000Z",
+                  "01a1d98910a8-0003-bbbbbbbbbbbbbbbb",
+                  "cd75d7f292b34dd47c61ed1bcd9b7886"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1d98910a8-0003-bbbbbbbbbbbbbbbb",
+                  [],
+                  "a\nb\nc\n",
+                  "cd75d7f292b34dd47c61ed1bcd9b7886"
+                ],
+                [
+                  "01a1d98910a8-0004-bbbbbbbbbbbbbbbb",
+                  [
+                    "01a1d98910a8-0003-bbbbbbbbbbbbbbbb"
+                  ],
+                  "a\nb\nC\n",
+                  "43a9d8d3cb712c4c243ef615aeb956ce"
+                ],
+                [
+                  "01a1d9891c60-0003-bbbbbbbbbbbbbbbb",
+                  [
+                    "01a1deaf6ca8-0006-cccccccccccccccc"
+                  ],
+                  "A\nB\nC\n",
+                  "e635c90ea21a15ddad4601645f9ce59b"
+                ],
+                [
+                  "01a1deaf6ca8-0006-cccccccccccccccc",
+                  [
+                    "01a1d98910a8-0004-bbbbbbbbbbbbbbbb",
+                    "01c6951c3088-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "A\nb\nC\n",
+                  "5fecd58597201376798fe75c11c64fea"
+                ],
+                [
+                  "01c6951c3088-0000-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1d98910a8-0003-bbbbbbbbbbbbbbbb"
+                  ],
+                  "A\nb\nc\n",
+                  "7a1dc6cdc74409a5153f781b9979d66d"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1d98910a8-0003-bbbbbbbbbbbbbbbb",
+                  [],
+                  "T",
+                  "cd75d7f292b34dd47c61ed1bcd9b7886"
+                ]
+              ]
+            },
+            "x": {}
+          }
+        ],
+        "tombstones": []
+      }
+    }
+  }
+}

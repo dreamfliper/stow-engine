@@ -1,0 +1,150 @@
+{
+  "name": "ids",
+  "rules": [
+    "SY32",
+    "SP20",
+    "SP23"
+  ],
+  "description": "Content ids of fixed envelopes (canonical JSON of {v, device, dseq, prev, deps, hlc, enc, body} with the body as base64 of its canonical JSON; SHA-256, first 16 bytes) and derived split ids. Expected values computed with Python hashlib.",
+  "cases": [
+    {
+      "fn": "cid",
+      "note": "a hello as dseq 1",
+      "input": {
+        "v": 1,
+        "device": "9f3e1a2b3c4d5e6f",
+        "dseq": 1,
+        "prev": null,
+        "deps": [],
+        "hlc": "01a1deb4724b-0000-9f3e1a2b3c4d5e6f",
+        "enc": "json-v1",
+        "body": {
+          "rules": 1,
+          "ops": [
+            {
+              "op": "hello"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "cid": "dd41d4d840fa655a2bbe83459f41887c",
+        "body": "eyJvcHMiOlt7Im9wIjoiaGVsbG8ifV0sInJ1bGVzIjoxfQ=="
+      }
+    },
+    {
+      "fn": "cid",
+      "note": "prev, one dep, a text op and a pos op",
+      "input": {
+        "v": 1,
+        "device": "9f3e1a2b3c4d5e6f",
+        "dseq": 2,
+        "prev": "dd41d4d840fa655a2bbe83459f41887c",
+        "deps": [
+          [
+            "aaaaaaaaaaaaaaaa",
+            17,
+            "c4ca4238a0b923820dcc509a6f75849b"
+          ]
+        ],
+        "hlc": "01a1deb485d3-0000-9f3e1a2b3c4d5e6f",
+        "enc": "json-v1",
+        "body": {
+          "rules": 1,
+          "ops": [
+            {
+              "op": "set",
+              "t": "task",
+              "id": "0193a1b2",
+              "v": {
+                "notes": {
+                  "text": "2 litres\noat",
+                  "base": [
+                    "01a1deb4724b-0000-9f3e1a2b3c4d5e6f"
+                  ]
+                },
+                "updated_at": "2026-11-15T10:15:35.123Z"
+              }
+            },
+            {
+              "op": "pos",
+              "list": "inbox",
+              "et": "task",
+              "eid": "0193a1b2",
+              "v": "a0V"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "cid": "d8faec11ddf3f64ece6c4ff9999029e3",
+        "body": "eyJvcHMiOlt7ImlkIjoiMDE5M2ExYjIiLCJvcCI6InNldCIsInQiOiJ0YXNrIiwidiI6eyJub3RlcyI6eyJiYXNlIjpbIjAxYTFkZWI0NzI0Yi0wMDAwLTlmM2UxYTJiM2M0ZDVlNmYiXSwidGV4dCI6IjIgbGl0cmVzXG5vYXQifSwidXBkYXRlZF9hdCI6IjIwMjYtMTEtMTVUMTA6MTU6MzUuMTIzWiJ9fSx7ImVpZCI6IjAxOTNhMWIyIiwiZXQiOiJ0YXNrIiwibGlzdCI6ImluYm94Iiwib3AiOiJwb3MiLCJ2IjoiYTBWIn1dLCJydWxlcyI6MX0="
+      }
+    },
+    {
+      "fn": "cid",
+      "note": "non-ASCII and escaped characters in the body",
+      "input": {
+        "v": 1,
+        "device": "9f3e1a2b3c4d5e6f",
+        "dseq": 2,
+        "prev": "dd41d4d840fa655a2bbe83459f41887c",
+        "deps": [
+          [
+            "aaaaaaaaaaaaaaaa",
+            17,
+            "c4ca4238a0b923820dcc509a6f75849b"
+          ]
+        ],
+        "hlc": "01a1deb485d3-0000-9f3e1a2b3c4d5e6f",
+        "enc": "json-v1",
+        "body": {
+          "rules": 1,
+          "ops": [
+            {
+              "op": "set",
+              "t": "task",
+              "id": "中文",
+              "v": {
+                "title": {
+                  "text": "買牛奶 \"2\"\n",
+                  "base": []
+                }
+              }
+            }
+          ]
+        }
+      },
+      "expect": {
+        "cid": "eb909bbec62ca97e89bd3e82e29d3ba2",
+        "body": "eyJvcHMiOlt7ImlkIjoi5Lit5paHIiwib3AiOiJzZXQiLCJ0IjoidGFzayIsInYiOnsidGl0bGUiOnsiYmFzZSI6W10sInRleHQiOiLosrfniZvlpbYgXCIyXCJcbiJ9fX1dLCJydWxlcyI6MX0="
+      }
+    },
+    {
+      "fn": "splitId",
+      "note": "the value derived_id.rs pins",
+      "input": {
+        "original": "0193a1b2-0000-7000-8000-000000000001",
+        "version": "0193a1b2c3d4-0000-bbbbbbbbbbbbbbbb"
+      },
+      "expect": "701d4af1-6edb-8e80-a871-a0f77e6bbf93"
+    },
+    {
+      "fn": "splitId",
+      "input": {
+        "original": "t",
+        "version": "01a1deb4724b-0003-aaaaaaaaaaaaaaaa"
+      },
+      "expect": "aef64395-9f8f-8297-b79b-02be461e658d"
+    },
+    {
+      "fn": "splitItemId",
+      "note": "the value derived_id.rs pins",
+      "input": {
+        "copy": "k",
+        "item": "i"
+      },
+      "expect": "ea60e917-2c04-89e9-a630-bcd497a08ff3"
+    }
+  ]
+}

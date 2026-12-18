@@ -1,0 +1,425 @@
+{
+  "name": "sy20-dedup-and-buffer",
+  "rules": [
+    "SY2",
+    "SY33",
+    "SY37"
+  ],
+  "description": "Out-of-order and duplicated deliveries; a change waiting for its deps; envelopes refused (cid mismatch) or held as corrupt (prev or dep that does not match).",
+  "replicas": {
+    "A": {
+      "device": "aaaaaaaaaaaaaaaa",
+      "clock": [],
+      "ids": []
+    },
+    "B": {
+      "device": "bbbbbbbbbbbbbbbb",
+      "clock": [
+        "2026-11-15T10:00:01.000Z",
+        "2026-11-15T10:00:02.000Z",
+        "2026-11-15T10:00:03.000Z"
+      ],
+      "ids": []
+    },
+    "C": {
+      "device": "cccccccccccccccc",
+      "clock": [
+        "2026-11-15T10:00:04.000Z"
+      ],
+      "ids": []
+    }
+  },
+  "steps": [
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "one",
+              "base": []
+            },
+            "notes": {
+              "text": "",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:01.000Z",
+            "updated_at": "2026-11-15T10:00:01.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "two",
+              "base": [
+                "$B.1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "three",
+              "base": [
+                "$B.2"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "deliver": {
+        "from": "B",
+        "to": "C",
+        "changes": "all",
+        "order": "reverse"
+      },
+      "expect": {
+        "stored": 3,
+        "duplicate": 0,
+        "delivered": 3
+      }
+    },
+    {
+      "deliver": {
+        "to": "C",
+        "changes": [
+          "B.1",
+          "B.2"
+        ]
+      },
+      "expect": {
+        "stored": 0,
+        "duplicate": 2,
+        "delivered": 0
+      }
+    },
+    {
+      "on": "C",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "due_at": "2026-11-30"
+          }
+        }
+      ],
+      "expect": {
+        "deps": [
+          [
+            "bbbbbbbbbbbbbbbb",
+            3,
+            "#B.3"
+          ]
+        ]
+      }
+    },
+    {
+      "deliver": {
+        "to": "A",
+        "changes": [
+          "C.1"
+        ]
+      },
+      "expect": {
+        "stored": 1,
+        "delivered": 0
+      }
+    },
+    {
+      "check": "A",
+      "status": {
+        "C.1": "buffered"
+      },
+      "delivered": 0
+    },
+    {
+      "deliver": {
+        "from": "B",
+        "to": "A",
+        "changes": "all"
+      },
+      "expect": {
+        "stored": 3,
+        "delivered": 4
+      }
+    },
+    {
+      "inject": {
+        "to": "A",
+        "envelope": {
+          "v": 1,
+          "cid": "00000000000000000000000000000000",
+          "device": "bbbbbbbbbbbbbbbb",
+          "dseq": 4,
+          "prev": "#B.3",
+          "deps": [],
+          "hlc": "01a1dea65488-0000-bbbbbbbbbbbbbbbb",
+          "enc": "json-v1",
+          "body": {
+            "rules": 1,
+            "ops": []
+          }
+        }
+      },
+      "expect": {
+        "status": "rejected",
+        "error": "CID_MISMATCH"
+      }
+    },
+    {
+      "inject": {
+        "to": "A",
+        "envelope": {
+          "name": "gap",
+          "v": 1,
+          "device": "bbbbbbbbbbbbbbbb",
+          "dseq": 5,
+          "prev": "#B.1",
+          "deps": [],
+          "hlc": "01a1dea65870-0000-bbbbbbbbbbbbbbbb",
+          "enc": "json-v1",
+          "body": {
+            "rules": 1,
+            "ops": []
+          }
+        }
+      },
+      "expect": {
+        "status": "corrupt"
+      }
+    },
+    {
+      "inject": {
+        "to": "A",
+        "envelope": {
+          "name": "baddep",
+          "v": 1,
+          "device": "cccccccccccccccc",
+          "dseq": 2,
+          "prev": "#C.1",
+          "deps": [
+            [
+              "bbbbbbbbbbbbbbbb",
+              2,
+              "#B.3"
+            ]
+          ],
+          "hlc": "01a1dea65c58-0000-cccccccccccccccc",
+          "enc": "json-v1",
+          "body": {
+            "rules": 1,
+            "ops": []
+          }
+        }
+      },
+      "expect": {
+        "status": "corrupt"
+      }
+    },
+    {
+      "inject": {
+        "to": "A",
+        "envelope": {
+          "name": "badbody",
+          "v": 1,
+          "device": "aaaaaaaaaaaaaaaa",
+          "dseq": 1,
+          "prev": null,
+          "deps": [],
+          "hlc": "01a1dea66040-0000-aaaaaaaaaaaaaaaa",
+          "enc": "json-v1",
+          "body": {
+            "rules": 1,
+            "ops": [
+              {
+                "op": "set",
+                "t": "task",
+                "id": "t",
+                "v": {
+                  "conflicts": []
+                }
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "status": "corrupt",
+        "error": "BAD_BODY"
+      }
+    },
+    {
+      "exchange_all": true
+    },
+    {
+      "check": "C",
+      "status": {
+        "gap": "corrupt",
+        "baddep": "corrupt",
+        "badbody": "corrupt"
+      }
+    }
+  ],
+  "final": {
+    "converged": true,
+    "projection": {
+      "tasks": {
+        "t": {
+          "title": "three",
+          "due_at": "2026-11-30"
+        }
+      }
+    },
+    "state": {
+      "covers": [
+        [
+          "bbbbbbbbbbbbbbbb",
+          3,
+          "b4e40ebeb61c4f417b8af74039032dfb"
+        ],
+        [
+          "cccccccccccccccc",
+          1,
+          "fe10ce7885d7c8a35699371217d38e8e"
+        ]
+      ],
+      "state": {
+        "checkpoints": [],
+        "cleared": [],
+        "hellos": {},
+        "positions": [],
+        "relations": [],
+        "retired": {},
+        "rows": [
+          {
+            "id": "t",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea644e8-0000-bbbbbbbbbbbbbbbb",
+                  "8273fccdb602158ee8c2a32c5094d6b0"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-bbbbbbbbbbbbbbbb",
+                  "8273fccdb602158ee8c2a32c5094d6b0"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea644e8-0000-bbbbbbbbbbbbbbbb",
+                  "8273fccdb602158ee8c2a32c5094d6b0"
+                ]
+              ],
+              "due_at": [
+                [
+                  "2026-11-30",
+                  "01a1dea650a0-0000-cccccccccccccccc",
+                  "fe10ce7885d7c8a35699371217d38e8e"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea644e8-0000-bbbbbbbbbbbbbbbb",
+                  "8273fccdb602158ee8c2a32c5094d6b0"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-bbbbbbbbbbbbbbbb",
+                  "8273fccdb602158ee8c2a32c5094d6b0"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea644e8-0000-bbbbbbbbbbbbbbbb",
+                  [],
+                  "",
+                  "8273fccdb602158ee8c2a32c5094d6b0"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea644e8-0000-bbbbbbbbbbbbbbbb",
+                  [],
+                  "one",
+                  "8273fccdb602158ee8c2a32c5094d6b0"
+                ],
+                [
+                  "01a1dea648d0-0000-bbbbbbbbbbbbbbbb",
+                  [
+                    "01a1dea644e8-0000-bbbbbbbbbbbbbbbb"
+                  ],
+                  "two",
+                  "f74dcff0f2c1523979aa25f09899f692"
+                ],
+                [
+                  "01a1dea64cb8-0000-bbbbbbbbbbbbbbbb",
+                  [
+                    "01a1dea648d0-0000-bbbbbbbbbbbbbbbb"
+                  ],
+                  "three",
+                  "b4e40ebeb61c4f417b8af74039032dfb"
+                ]
+              ]
+            },
+            "x": {}
+          }
+        ],
+        "tombstones": []
+      }
+    }
+  }
+}

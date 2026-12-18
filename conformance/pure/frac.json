@@ -1,0 +1,168 @@
+{
+  "name": "frac",
+  "rules": [
+    "FK-1"
+  ],
+  "description": "Fractional keys (rocicorp/fractional-indexing 4.0.0); every value is in core/tests/data/frac-rocicorp-4.0.0.json.",
+  "cases": [
+    {
+      "fn": "fracBetween",
+      "input": {
+        "a": null,
+        "b": null
+      },
+      "expect": "a0"
+    },
+    {
+      "fn": "fracBetween",
+      "input": {
+        "a": "a0",
+        "b": null
+      },
+      "expect": "a1"
+    },
+    {
+      "fn": "fracBetween",
+      "input": {
+        "a": null,
+        "b": "a0"
+      },
+      "expect": "Zz"
+    },
+    {
+      "fn": "fracBetween",
+      "input": {
+        "a": "a0",
+        "b": "a1"
+      },
+      "expect": "a0V"
+    },
+    {
+      "fn": "fracBetween",
+      "input": {
+        "a": "a0V",
+        "b": "a1"
+      },
+      "expect": "a0l"
+    },
+    {
+      "fn": "fracBetween",
+      "input": {
+        "a": "a0",
+        "b": "a0V"
+      },
+      "expect": "a0G"
+    },
+    {
+      "fn": "fracBetween",
+      "input": {
+        "a": "a1V",
+        "b": "a2"
+      },
+      "expect": "a1l"
+    },
+    {
+      "fn": "fracBetween",
+      "note": "a >= b is an error (FK-1: no swap)",
+      "input": {
+        "a": "a1",
+        "b": "a0"
+      },
+      "expect": {
+        "error": true
+      }
+    },
+    {
+      "fn": "fracBetween",
+      "input": {
+        "a": "a0",
+        "b": "a0"
+      },
+      "expect": {
+        "error": true
+      }
+    },
+    {
+      "fn": "fracBetween",
+      "note": "invalid key: a trailing zero digit",
+      "input": {
+        "a": "a0V0",
+        "b": null
+      },
+      "expect": {
+        "error": true
+      }
+    },
+    {
+      "fn": "fracNBetween",
+      "note": "the erratum of §19.1",
+      "input": {
+        "a": "a0",
+        "b": "a1",
+        "n": 2
+      },
+      "expect": [
+        "a0G",
+        "a0V"
+      ]
+    },
+    {
+      "fn": "fracNBetween",
+      "input": {
+        "a": null,
+        "b": null,
+        "n": 5
+      },
+      "expect": [
+        "a0",
+        "a1",
+        "a2",
+        "a3",
+        "a4"
+      ]
+    },
+    {
+      "fn": "fracNBetween",
+      "input": {
+        "a": null,
+        "b": "a0",
+        "n": 2
+      },
+      "expect": [
+        "Zy",
+        "Zz"
+      ]
+    },
+    {
+      "fn": "fracNBetween",
+      "input": {
+        "a": "a0",
+        "b": "a1",
+        "n": 1
+      },
+      "expect": [
+        "a0V"
+      ]
+    },
+    {
+      "fn": "fracNBetween",
+      "input": {
+        "a": null,
+        "b": null,
+        "n": 0
+      },
+      "expect": []
+    },
+    {
+      "fn": "fracNBetween",
+      "input": {
+        "a": "a1",
+        "b": "a0",
+        "n": 2
+      },
+      "expect": {
+        "error": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,354 @@
+{
+  "name": "sy04-tags-add-remove",
+  "rules": [
+    "SY52"
+  ],
+  "description": "Relations merge per (owner, tag): two devices attaching different tags keep both; a detach and a concurrent re-attach are decided by stamp.",
+  "replicas": {
+    "A": {
+      "device": "aaaaaaaaaaaaaaaa",
+      "clock": [
+        "2026-11-15T10:00:01.000Z",
+        "2026-11-15T10:00:05.000Z",
+        "2026-11-15T10:00:10.000Z"
+      ],
+      "ids": []
+    },
+    "B": {
+      "device": "bbbbbbbbbbbbbbbb",
+      "clock": [
+        "2026-11-15T10:00:05.000Z",
+        "2026-11-15T10:00:09.000Z"
+      ],
+      "ids": []
+    }
+  },
+  "steps": [
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "T",
+              "base": []
+            },
+            "notes": {
+              "text": "",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:01.000Z",
+            "updated_at": "2026-11-15T10:00:01.000Z"
+          }
+        },
+        {
+          "op": "set",
+          "t": "tag",
+          "id": "g1",
+          "v": {
+            "title": "one",
+            "created_at": "2026-11-15T10:00:01.000Z"
+          }
+        },
+        {
+          "op": "set",
+          "t": "tag",
+          "id": "g2",
+          "v": {
+            "title": "two",
+            "created_at": "2026-11-15T10:00:01.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "deliver": {
+        "from": "A",
+        "to": "B",
+        "changes": "all"
+      }
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "rel",
+          "r": "task_tags",
+          "owner": "t",
+          "tag": "g1",
+          "v": {
+            "position": "a0"
+          }
+        }
+      ]
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "rel",
+          "r": "task_tags",
+          "owner": "t",
+          "tag": "g2",
+          "v": {
+            "position": "a1"
+          }
+        }
+      ]
+    },
+    {
+      "exchange": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "check": "B",
+      "projection": {
+        "task_tags": [
+          {
+            "task_id": "t",
+            "tag_id": "g1",
+            "position": "a0"
+          },
+          {
+            "task_id": "t",
+            "tag_id": "g2",
+            "position": "a1"
+          }
+        ]
+      }
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "rel",
+          "r": "task_tags",
+          "owner": "t",
+          "tag": "g2",
+          "v": null
+        }
+      ],
+      "note": "detach at 10:00:10"
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "rel",
+          "r": "task_tags",
+          "owner": "t",
+          "tag": "g2",
+          "v": {
+            "position": "a2"
+          }
+        }
+      ],
+      "note": "concurrent re-attach; B's clock reads 10:00:09 but its HLC is at least A's 10:00:05 from the exchange"
+    },
+    {
+      "exchange": [
+        "A",
+        "B"
+      ]
+    }
+  ],
+  "final": {
+    "converged": true,
+    "projection": {
+      "task_tags": [
+        {
+          "task_id": "t",
+          "tag_id": "g1",
+          "position": "a0"
+        }
+      ]
+    },
+    "state": {
+      "covers": [
+        [
+          "aaaaaaaaaaaaaaaa",
+          3,
+          "2f7ebd1be87164f6dd175050009860e8"
+        ],
+        [
+          "bbbbbbbbbbbbbbbb",
+          2,
+          "5069bf5ab9f402d4dc4b128314722bc4"
+        ]
+      ],
+      "state": {
+        "checkpoints": [],
+        "cleared": [],
+        "hellos": {},
+        "positions": [],
+        "relations": [
+          {
+            "h": [
+              [
+                {
+                  "position": "a0"
+                },
+                "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                "cb6eb5248d9002f17c4a57efdf6cf68d"
+              ]
+            ],
+            "owner": "t",
+            "r": "task_tags",
+            "tag": "g1"
+          },
+          {
+            "h": [
+              [
+                {
+                  "position": "a2"
+                },
+                "01a1dea66428-0000-bbbbbbbbbbbbbbbb",
+                "5069bf5ab9f402d4dc4b128314722bc4"
+              ],
+              [
+                null,
+                "01a1dea66810-0000-aaaaaaaaaaaaaaaa",
+                "2f7ebd1be87164f6dd175050009860e8"
+              ]
+            ],
+            "owner": "t",
+            "r": "task_tags",
+            "tag": "g2"
+          }
+        ],
+        "retired": {},
+        "rows": [
+          {
+            "id": "t",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "02b42cf508a0e39b4d1c29be488819ae"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "02b42cf508a0e39b4d1c29be488819ae"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "02b42cf508a0e39b4d1c29be488819ae"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "02b42cf508a0e39b4d1c29be488819ae"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "02b42cf508a0e39b4d1c29be488819ae"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "",
+                  "02b42cf508a0e39b4d1c29be488819ae"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "T",
+                  "02b42cf508a0e39b4d1c29be488819ae"
+                ]
+              ]
+            },
+            "x": {}
+          },
+          {
+            "id": "g1",
+            "r": {
+              "created_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "02b42cf508a0e39b4d1c29be488819ae"
+                ]
+              ],
+              "title": [
+                [
+                  "one",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "02b42cf508a0e39b4d1c29be488819ae"
+                ]
+              ]
+            },
+            "t": "tag",
+            "tx": {},
+            "x": {}
+          },
+          {
+            "id": "g2",
+            "r": {
+              "created_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "02b42cf508a0e39b4d1c29be488819ae"
+                ]
+              ],
+              "title": [
+                [
+                  "two",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "02b42cf508a0e39b4d1c29be488819ae"
+                ]
+              ]
+            },
+            "t": "tag",
+            "tx": {},
+            "x": {}
+          }
+        ],
+        "tombstones": []
+      }
+    }
+  }
+}

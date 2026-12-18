@@ -1,0 +1,218 @@
+{
+  "name": "sy16-section-conversion",
+  "rules": [
+    "SY72"
+  ],
+  "description": "A concurrent rename of a section that another device converts into a project becomes a concurrent lww write on the project's title.",
+  "replicas": {
+    "A": {
+      "device": "aaaaaaaaaaaaaaaa",
+      "clock": [
+        "2026-11-15T10:00:01.000Z",
+        "2026-11-15T10:00:05.000Z"
+      ],
+      "ids": []
+    },
+    "B": {
+      "device": "bbbbbbbbbbbbbbbb",
+      "clock": [
+        "2026-11-15T10:00:06.000Z"
+      ],
+      "ids": []
+    }
+  },
+  "steps": [
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "project",
+          "id": "p0",
+          "v": {
+            "title": "P0"
+          }
+        },
+        {
+          "op": "set",
+          "t": "section",
+          "id": "s",
+          "v": {
+            "project_id": "p0",
+            "title": "S",
+            "position": "a0"
+          }
+        }
+      ]
+    },
+    {
+      "deliver": {
+        "from": "A",
+        "to": "B",
+        "changes": "all"
+      }
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "project",
+          "id": "p",
+          "v": {
+            "title": "S",
+            "created_at": "2026-11-15T10:00:05.000Z"
+          }
+        },
+        {
+          "op": "purge",
+          "t": "section",
+          "id": "s",
+          "successor": {
+            "t": "project",
+            "id": "p"
+          }
+        }
+      ]
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "set",
+          "t": "section",
+          "id": "s",
+          "v": {
+            "title": "S renamed"
+          }
+        }
+      ]
+    },
+    {
+      "exchange": [
+        "A",
+        "B"
+      ]
+    }
+  ],
+  "final": {
+    "converged": true,
+    "projection": {
+      "sections": {},
+      "projects": {
+        "p0": {
+          "title": "P0"
+        },
+        "p": {
+          "title": "S renamed"
+        }
+      }
+    },
+    "state": {
+      "covers": [
+        [
+          "aaaaaaaaaaaaaaaa",
+          2,
+          "f7a4178ba9d2792a9350e91395d74ffa"
+        ],
+        [
+          "bbbbbbbbbbbbbbbb",
+          1,
+          "8244b5dc3f9b0a35dc2da8a5fbfbfaf3"
+        ]
+      ],
+      "state": {
+        "checkpoints": [],
+        "cleared": [],
+        "hellos": {},
+        "positions": [],
+        "relations": [],
+        "retired": {},
+        "rows": [
+          {
+            "id": "p",
+            "r": {
+              "created_at": [
+                [
+                  "2026-11-15T10:00:05.000Z",
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "f7a4178ba9d2792a9350e91395d74ffa"
+                ]
+              ],
+              "title": [
+                [
+                  "S",
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "f7a4178ba9d2792a9350e91395d74ffa"
+                ]
+              ]
+            },
+            "t": "project",
+            "tx": {},
+            "x": {}
+          },
+          {
+            "id": "p0",
+            "r": {
+              "title": [
+                [
+                  "P0",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "cbf2451144fde28dd86025f1f386d0ae"
+                ]
+              ]
+            },
+            "t": "project",
+            "tx": {},
+            "x": {}
+          },
+          {
+            "id": "s",
+            "r": {
+              "position": [
+                [
+                  "a0",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "cbf2451144fde28dd86025f1f386d0ae"
+                ]
+              ],
+              "project_id": [
+                [
+                  "p0",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "cbf2451144fde28dd86025f1f386d0ae"
+                ]
+              ],
+              "title": [
+                [
+                  "S renamed",
+                  "01a1dea65870-0000-bbbbbbbbbbbbbbbb",
+                  "8244b5dc3f9b0a35dc2da8a5fbfbfaf3"
+                ]
+              ]
+            },
+            "t": "section",
+            "tx": {},
+            "x": {}
+          }
+        ],
+        "tombstones": [
+          {
+            "id": "s",
+            "purges": [
+              [
+                "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                "f7a4178ba9d2792a9350e91395d74ffa",
+                {
+                  "id": "p",
+                  "t": "project"
+                }
+              ]
+            ],
+            "t": "section"
+          }
+        ]
+      }
+    }
+  }
+}

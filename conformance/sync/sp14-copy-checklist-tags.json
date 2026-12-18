@@ -1,0 +1,362 @@
+{
+  "name": "sp14-copy-checklist-tags",
+  "rules": [
+    "SP23",
+    "SP24"
+  ],
+  "description": "An unwritten copy has the original's checklist items under derived ids, and the original's tags; both follow the original.",
+  "replicas": {
+    "A": {
+      "device": "aaaaaaaaaaaaaaaa",
+      "clock": [
+        "2026-11-15T10:00:01.000Z",
+        "2026-11-15T10:00:05.000Z",
+        "2026-11-15T10:00:07.000Z"
+      ],
+      "ids": []
+    },
+    "B": {
+      "device": "bbbbbbbbbbbbbbbb",
+      "clock": [
+        "2026-11-15T10:00:06.000Z"
+      ],
+      "ids": []
+    }
+  },
+  "steps": [
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "T",
+              "base": []
+            },
+            "notes": {
+              "text": "",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:01.000Z",
+            "updated_at": "2026-11-15T10:00:01.000Z"
+          }
+        },
+        {
+          "op": "set",
+          "t": "tag",
+          "id": "g1",
+          "v": {
+            "title": "g"
+          }
+        },
+        {
+          "op": "rel",
+          "r": "task_tags",
+          "owner": "t",
+          "tag": "g1",
+          "v": {
+            "position": "a0"
+          }
+        },
+        {
+          "op": "set",
+          "t": "checklist_item",
+          "id": "i1",
+          "v": {
+            "task_id": "t",
+            "title": "step",
+            "done": false,
+            "position": "a0",
+            "created_at": "2026-11-15T10:00:01.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "deliver": {
+        "from": "A",
+        "to": "B",
+        "changes": "all"
+      }
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "A",
+              "base": [
+                "$A.1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "B",
+              "base": [
+                "$A.1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "checklist_item",
+          "id": "i1",
+          "v": {
+            "done": true
+          }
+        }
+      ]
+    },
+    {
+      "exchange": [
+        "A",
+        "B"
+      ]
+    }
+  ],
+  "final": {
+    "converged": true,
+    "projection": {
+      "checklist_items": {
+        "i1": {
+          "task_id": "t",
+          "done": true
+        },
+        "=item(t,$A.2,i1)": {
+          "task_id": "=split(t,$A.2)",
+          "title": "step",
+          "done": true
+        }
+      },
+      "task_tags": [
+        {
+          "task_id": "=split(t,$A.2)",
+          "tag_id": "g1",
+          "position": "a0"
+        },
+        {
+          "task_id": "t",
+          "tag_id": "g1",
+          "position": "a0"
+        }
+      ]
+    },
+    "state": {
+      "covers": [
+        [
+          "aaaaaaaaaaaaaaaa",
+          3,
+          "304a41e7d333db5655c1864c449e1a36"
+        ],
+        [
+          "bbbbbbbbbbbbbbbb",
+          1,
+          "2725d11a3dbed983acafcd8d99743836"
+        ]
+      ],
+      "state": {
+        "checkpoints": [],
+        "cleared": [],
+        "hellos": {},
+        "positions": [],
+        "relations": [
+          {
+            "h": [
+              [
+                {
+                  "position": "a0"
+                },
+                "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                "235eb1df48be8afb7943eff1e0fa72cc"
+              ]
+            ],
+            "owner": "t",
+            "r": "task_tags",
+            "tag": "g1"
+          }
+        ],
+        "retired": {},
+        "rows": [
+          {
+            "id": "t",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "235eb1df48be8afb7943eff1e0fa72cc"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "235eb1df48be8afb7943eff1e0fa72cc"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "235eb1df48be8afb7943eff1e0fa72cc"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "235eb1df48be8afb7943eff1e0fa72cc"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "235eb1df48be8afb7943eff1e0fa72cc"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "",
+                  "235eb1df48be8afb7943eff1e0fa72cc"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "T",
+                  "235eb1df48be8afb7943eff1e0fa72cc"
+                ],
+                [
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "A",
+                  "bacc6ba910e43b3b1f05dad3f2cfa189"
+                ],
+                [
+                  "01a1dea65870-0000-bbbbbbbbbbbbbbbb",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "B",
+                  "2725d11a3dbed983acafcd8d99743836"
+                ]
+              ]
+            },
+            "x": {}
+          },
+          {
+            "id": "g1",
+            "r": {
+              "title": [
+                [
+                  "g",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "235eb1df48be8afb7943eff1e0fa72cc"
+                ]
+              ]
+            },
+            "t": "tag",
+            "tx": {},
+            "x": {}
+          },
+          {
+            "id": "i1",
+            "r": {
+              "created_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "235eb1df48be8afb7943eff1e0fa72cc"
+                ]
+              ],
+              "done": [
+                [
+                  true,
+                  "01a1dea65c58-0000-aaaaaaaaaaaaaaaa",
+                  "304a41e7d333db5655c1864c449e1a36"
+                ]
+              ],
+              "position": [
+                [
+                  "a0",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "235eb1df48be8afb7943eff1e0fa72cc"
+                ]
+              ],
+              "task_id": [
+                [
+                  "t",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "235eb1df48be8afb7943eff1e0fa72cc"
+                ]
+              ],
+              "title": [
+                [
+                  "step",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "235eb1df48be8afb7943eff1e0fa72cc"
+                ]
+              ]
+            },
+            "t": "checklist_item",
+            "tx": {},
+            "x": {}
+          }
+        ],
+        "tombstones": []
+      }
+    }
+  }
+}

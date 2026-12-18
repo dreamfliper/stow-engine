@@ -1,0 +1,406 @@
+{
+  "name": "gc06-paged-prune",
+  "rules": [
+    "§12.8",
+    "§12.7"
+  ],
+  "description": "Paged compaction (§12.8): held bodies pruned in pages, in log-key order (device, dseq, cid). After B's ack, A.1-A.4 and B.1 are in every member's latest change's past (A's own tip A.4 included). A drops them in pages of two: A.1 and A.2, A.3 and A.4, then B.1 (sizes 2, 2, 1), the same five that one prune drops; B drops its five in one page. A new replica E needs a snapshot from A first, then gets B.2. Every replica ends equal.",
+  "replicas": {
+    "A": {
+      "device": "aaaaaaaaaaaaaaaa",
+      "clock": [
+        "2026-11-15T10:00:01.000Z",
+        "2026-11-15T10:00:03.000Z",
+        "2026-11-15T10:00:04.000Z",
+        "2026-11-15T10:00:05.000Z"
+      ],
+      "ids": []
+    },
+    "B": {
+      "device": "bbbbbbbbbbbbbbbb",
+      "clock": [
+        "2026-11-15T10:00:02.000Z",
+        "2026-11-15T10:00:06.000Z"
+      ],
+      "ids": []
+    },
+    "E": {
+      "device": "eeeeeeeeeeeeeeee",
+      "clock": [],
+      "ids": []
+    }
+  },
+  "steps": [
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "hello"
+        }
+      ]
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "hello"
+        }
+      ]
+    },
+    {
+      "exchange": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "T",
+              "base": []
+            },
+            "notes": {
+              "text": "p0\n",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:03.000Z",
+            "updated_at": "2026-11-15T10:00:03.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "notes": {
+              "text": "p0\np1\n",
+              "base": [
+                "$A.2"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "u",
+          "v": {
+            "title": {
+              "text": "U",
+              "base": []
+            },
+            "notes": {
+              "text": "q0\n",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:05.000Z",
+            "updated_at": "2026-11-15T10:00:05.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "exchange": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "ack": "B",
+      "expect": true
+    },
+    {
+      "exchange": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "check": "A",
+      "held": 6
+    },
+    {
+      "prune_pages": "A",
+      "bodies": 2,
+      "expect": [
+        2,
+        2,
+        1
+      ],
+      "note": "A.1 A.2, A.3 A.4, B.1; B.2 is not in A.4's past"
+    },
+    {
+      "check": "A",
+      "held": 1,
+      "delivered": 6
+    },
+    {
+      "prune_pages": "B",
+      "bodies": 10,
+      "expect": [
+        5
+      ]
+    },
+    {
+      "check": "B",
+      "held": 1,
+      "delivered": 6
+    },
+    {
+      "exchange": [
+        "A",
+        "E"
+      ],
+      "note": "E lacks pruned changes: A sends its snapshot first, then B.2"
+    },
+    {
+      "check": "E",
+      "delivered": 6,
+      "projection": {
+        "tasks": {
+          "t": {
+            "notes": "p0\np1\n"
+          },
+          "u": {
+            "notes": "q0\n"
+          }
+        }
+      }
+    },
+    {
+      "exchange_all": true
+    }
+  ],
+  "final": {
+    "converged": true,
+    "projection": {
+      "tasks": {
+        "t": {
+          "notes": "p0\np1\n"
+        },
+        "u": {
+          "notes": "q0\n"
+        }
+      },
+      "copies": [],
+      "members": [
+        "aaaaaaaaaaaaaaaa",
+        "bbbbbbbbbbbbbbbb"
+      ]
+    },
+    "state": {
+      "covers": [
+        [
+          "aaaaaaaaaaaaaaaa",
+          4,
+          "a3ed70279aa314a49af638c2aeeacfbe"
+        ],
+        [
+          "bbbbbbbbbbbbbbbb",
+          2,
+          "f9e31d44b26a28d8063af7b5c1fad7eb"
+        ]
+      ],
+      "state": {
+        "checkpoints": [],
+        "cleared": [],
+        "hellos": {
+          "aaaaaaaaaaaaaaaa": [
+            "a787c72735b8af811f598460b31122bc"
+          ],
+          "bbbbbbbbbbbbbbbb": [
+            "fe55786a8ea1db9d12911ba40b15a927"
+          ]
+        },
+        "positions": [],
+        "relations": [],
+        "retired": {},
+        "rows": [
+          {
+            "id": "t",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  "59364989f61ee21acf31bf036f362cf3"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:03.000Z",
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  "59364989f61ee21acf31bf036f362cf3"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  "59364989f61ee21acf31bf036f362cf3"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  "59364989f61ee21acf31bf036f362cf3"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:03.000Z",
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  "59364989f61ee21acf31bf036f362cf3"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "p0\n",
+                  "59364989f61ee21acf31bf036f362cf3"
+                ],
+                [
+                  "01a1dea650a0-0000-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "p0\np1\n",
+                  "a0c71683332d3c07fa391b0ed4d70181"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "T",
+                  "59364989f61ee21acf31bf036f362cf3"
+                ]
+              ]
+            },
+            "x": {}
+          },
+          {
+            "id": "u",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "a3ed70279aa314a49af638c2aeeacfbe"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:05.000Z",
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "a3ed70279aa314a49af638c2aeeacfbe"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "a3ed70279aa314a49af638c2aeeacfbe"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "a3ed70279aa314a49af638c2aeeacfbe"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:05.000Z",
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "a3ed70279aa314a49af638c2aeeacfbe"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "q0\n",
+                  "a3ed70279aa314a49af638c2aeeacfbe"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "U",
+                  "a3ed70279aa314a49af638c2aeeacfbe"
+                ]
+              ]
+            },
+            "x": {}
+          }
+        ],
+        "tombstones": []
+      }
+    }
+  }
+}

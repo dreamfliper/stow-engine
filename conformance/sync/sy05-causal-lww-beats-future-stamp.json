@@ -1,0 +1,277 @@
+{
+  "name": "sy05-causal-lww-beats-future-stamp",
+  "rules": [
+    "SY22",
+    "§5.1",
+    "§17",
+    "P10"
+  ],
+  "description": "C's clock is a year ahead. A receives C's write with its clock at 10:00:01, so its HLC moves only to (10:10:01, 1) (SY22); A's later edit has stamp (10:10:01, 2), smaller than C's, yet replaces it because A saw it (§5.1). B's write is concurrent with both and loses to the greater stamp each time.",
+  "replicas": {
+    "A": {
+      "device": "aaaaaaaaaaaaaaaa",
+      "clock": [
+        "2026-11-15T10:00:01.000Z",
+        "2026-11-15T10:00:20.000Z"
+      ],
+      "ids": []
+    },
+    "B": {
+      "device": "bbbbbbbbbbbbbbbb",
+      "clock": [
+        "2026-11-15T10:00:05.000Z"
+      ],
+      "ids": []
+    },
+    "C": {
+      "device": "cccccccccccccccc",
+      "clock": [
+        "2027-11-15T10:00:00.000Z"
+      ],
+      "ids": []
+    }
+  },
+  "steps": [
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "T",
+              "base": []
+            },
+            "notes": {
+              "text": "",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:01.000Z",
+            "updated_at": "2026-11-15T10:00:01.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "deliver": {
+        "from": "A",
+        "to": "B",
+        "changes": "all"
+      }
+    },
+    {
+      "deliver": {
+        "from": "A",
+        "to": "C",
+        "changes": "all"
+      }
+    },
+    {
+      "on": "C",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "due_at": "2027-01-01"
+          }
+        }
+      ],
+      "expect": {
+        "hlc": "01a936576d00-0000-cccccccccccccccc"
+      }
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "due_at": "2026-12-24"
+          }
+        }
+      ]
+    },
+    {
+      "exchange": [
+        "B",
+        "C"
+      ]
+    },
+    {
+      "check": "B",
+      "projection": {
+        "tasks": {
+          "t": {
+            "due_at": "2027-01-01"
+          }
+        }
+      },
+      "note": "concurrent: the far-future stamp wins (§17 layer 4)"
+    },
+    {
+      "deliver": {
+        "from": "C",
+        "to": "A",
+        "changes": [
+          "C.1"
+        ]
+      }
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "due_at": "2026-12-31"
+          }
+        }
+      ],
+      "expect": {
+        "hlc": "01a1deaf6ca8-0002-aaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "exchange_all": true
+    }
+  ],
+  "final": {
+    "converged": true,
+    "projection": {
+      "tasks": {
+        "t": {
+          "due_at": "2026-12-31"
+        }
+      }
+    },
+    "state": {
+      "covers": [
+        [
+          "aaaaaaaaaaaaaaaa",
+          2,
+          "6b0d3a26c43f6306fcd92828f05bb84b"
+        ],
+        [
+          "bbbbbbbbbbbbbbbb",
+          1,
+          "7cbf5fb78aacb15c0ee7fcdb3d079452"
+        ],
+        [
+          "cccccccccccccccc",
+          1,
+          "44eaa145e2c73a2625727387648beef2"
+        ]
+      ],
+      "state": {
+        "checkpoints": [],
+        "cleared": [],
+        "hellos": {},
+        "positions": [],
+        "relations": [],
+        "retired": {},
+        "rows": [
+          {
+            "id": "t",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5587dd3d48b060cefb69b2d84b7d6dc5"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5587dd3d48b060cefb69b2d84b7d6dc5"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5587dd3d48b060cefb69b2d84b7d6dc5"
+                ]
+              ],
+              "due_at": [
+                [
+                  "2026-12-24",
+                  "01a1dea65488-0000-bbbbbbbbbbbbbbbb",
+                  "7cbf5fb78aacb15c0ee7fcdb3d079452"
+                ],
+                [
+                  "2026-12-31",
+                  "01a1deaf6ca8-0002-aaaaaaaaaaaaaaaa",
+                  "6b0d3a26c43f6306fcd92828f05bb84b"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5587dd3d48b060cefb69b2d84b7d6dc5"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "5587dd3d48b060cefb69b2d84b7d6dc5"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "",
+                  "5587dd3d48b060cefb69b2d84b7d6dc5"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "T",
+                  "5587dd3d48b060cefb69b2d84b7d6dc5"
+                ]
+              ]
+            },
+            "x": {}
+          }
+        ],
+        "tombstones": []
+      }
+    }
+  }
+}

@@ -1,0 +1,450 @@
+{
+  "name": "gc01-checkpoint",
+  "rules": [
+    "GC-1",
+    "GC-2",
+    "GC-3",
+    "§12.8",
+    "SY45"
+  ],
+  "description": "A and B are members (hello). A writes three versions of t's notes. A checkpoint needs them stable: B must have written a change whose past holds them, so before B's ack A finds no cut. After the ack, the cut is A.4 and A.2, A.3 become absent on every replica that delivers the checkpoint. C is not a member: it joined from A's snapshot taken right after A.2 and edits line 5 on top of A.2. With A.2 absent, C.1 is a root (GC-3): base \"\" against A.4, a conflict, so a split (C.1, written later, wins; A.4's text goes to the copy). A replica that never collapsed would have merged both edits cleanly against A.2 (a→A, b→B, e→E): the conservative split is the cost GC-3 accepts, and no text is lost.",
+  "replicas": {
+    "A": {
+      "device": "aaaaaaaaaaaaaaaa",
+      "clock": [
+        "2026-11-15T10:00:01.000Z",
+        "2026-11-15T10:00:03.000Z",
+        "2026-11-15T10:00:05.000Z",
+        "2026-11-15T10:00:06.000Z",
+        "2026-11-15T10:00:10.000Z"
+      ],
+      "ids": []
+    },
+    "B": {
+      "device": "bbbbbbbbbbbbbbbb",
+      "clock": [
+        "2026-11-15T10:00:02.000Z",
+        "2026-11-15T10:00:08.000Z"
+      ],
+      "ids": []
+    },
+    "C": {
+      "device": "cccccccccccccccc",
+      "clock": [
+        "2026-11-15T10:00:20.000Z"
+      ],
+      "ids": []
+    }
+  },
+  "steps": [
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "hello"
+        }
+      ]
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "hello"
+        }
+      ]
+    },
+    {
+      "exchange": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "T",
+              "base": []
+            },
+            "notes": {
+              "text": "a\nb\nc\nd\ne\n",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:03.000Z",
+            "updated_at": "2026-11-15T10:00:03.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "snapshot": {
+        "from": "A",
+        "to": "C"
+      }
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "notes": {
+              "text": "A\nb\nc\nd\ne\n",
+              "base": [
+                "$A.2"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "notes": {
+              "text": "A\nB\nc\nd\ne\n",
+              "base": [
+                "$A.3"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint": "A",
+      "expect": {
+        "cuts": [],
+        "absent": 0
+      },
+      "note": "B's only change (its hello) holds none of A.2-A.4"
+    },
+    {
+      "exchange": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "checkpoint": "A",
+      "expect": {
+        "cuts": [],
+        "absent": 0
+      },
+      "note": "B has them now, but stability needs a change of B that shows it"
+    },
+    {
+      "ack": "B",
+      "expect": true,
+      "note": "B wrote nothing since it received A's changes with ops"
+    },
+    {
+      "exchange": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "checkpoint": "A",
+      "expect": {
+        "cuts": [
+          [
+            "task",
+            "t",
+            "notes",
+            "$A.4"
+          ]
+        ],
+        "absent": 2
+      },
+      "note": "the title has one version (nothing to cut); A.4 is the latest stable version and every version is its ancestor or itself"
+    },
+    {
+      "check": "A",
+      "versions": {
+        "task:t:notes": 1,
+        "task:t:title": 1
+      },
+      "projection": {
+        "tasks": {
+          "t": {
+            "notes": "A\nB\nc\nd\ne\n",
+            "notes_versions": [
+              "$A.4"
+            ],
+            "conflicts": []
+          }
+        },
+        "copies": []
+      }
+    },
+    {
+      "exchange": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "check": "B",
+      "versions": {
+        "task:t:notes": 1
+      },
+      "projection": {
+        "tasks": {
+          "t": {
+            "notes": "A\nB\nc\nd\ne\n",
+            "notes_versions": [
+              "$A.4"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "on": "C",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "notes": {
+              "text": "a\nb\nc\nd\nE\n",
+              "base": [
+                "$A.2"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "check": "C",
+      "projection": {
+        "tasks": {
+          "t": {
+            "notes": "a\nb\nc\nd\nE\n",
+            "notes_versions": [
+              "$C.1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "exchange_all": true
+    },
+    {
+      "check": "C",
+      "versions": {
+        "task:t:notes": 2
+      },
+      "note": "C delivered the checkpoint: A.2 and A.3 went; A.4 and C.1 stay"
+    }
+  ],
+  "final": {
+    "converged": true,
+    "projection": {
+      "tasks": {
+        "t": {
+          "notes": "a\nb\nc\nd\nE\n",
+          "notes_versions": [
+            "$C.1"
+          ],
+          "conflicts": [
+            {
+              "id": "$A.4",
+              "with_task_id": "=split(t,$A.4)",
+              "fields": [
+                "notes"
+              ],
+              "partner_state": "active"
+            }
+          ]
+        },
+        "=split(t,$A.4)": {
+          "notes": "A\nB\nc\nd\ne\n",
+          "notes_versions": [
+            "$A.4"
+          ],
+          "conflicts": [
+            {
+              "id": "$A.4",
+              "with_task_id": "t",
+              "fields": [
+                "notes"
+              ],
+              "partner_state": "active"
+            }
+          ]
+        }
+      },
+      "copies": [
+        {
+          "id": "=split(t,$A.4)",
+          "original": "t",
+          "root": "$A.4",
+          "fields": [
+            "notes"
+          ],
+          "materialized": false,
+          "visible": true
+        }
+      ],
+      "members": [
+        "aaaaaaaaaaaaaaaa",
+        "bbbbbbbbbbbbbbbb"
+      ]
+    },
+    "state": {
+      "covers": [
+        [
+          "aaaaaaaaaaaaaaaa",
+          5,
+          "b6d4e6bdd25e72f16b3bf128bf4651a7"
+        ],
+        [
+          "bbbbbbbbbbbbbbbb",
+          2,
+          "4f9ff8856cf11764a53ce0fa2c650b94"
+        ],
+        [
+          "cccccccccccccccc",
+          1,
+          "17cc9b721c9a604988486fc3e4493540"
+        ]
+      ],
+      "state": {
+        "checkpoints": [
+          [
+            "b6d4e6bdd25e72f16b3bf128bf4651a7",
+            [
+              [
+                "task",
+                "t",
+                "notes",
+                "01a1dea65870-0000-aaaaaaaaaaaaaaaa"
+              ]
+            ]
+          ]
+        ],
+        "cleared": [],
+        "hellos": {
+          "aaaaaaaaaaaaaaaa": [
+            "a787c72735b8af811f598460b31122bc"
+          ],
+          "bbbbbbbbbbbbbbbb": [
+            "fe55786a8ea1db9d12911ba40b15a927"
+          ]
+        },
+        "positions": [],
+        "relations": [],
+        "retired": {},
+        "rows": [
+          {
+            "id": "t",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  "299fbd1e5d3b959859ded73446fb8542"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:03.000Z",
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  "299fbd1e5d3b959859ded73446fb8542"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  "299fbd1e5d3b959859ded73446fb8542"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  "299fbd1e5d3b959859ded73446fb8542"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:03.000Z",
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  "299fbd1e5d3b959859ded73446fb8542"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea65870-0000-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1dea65488-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "A\nB\nc\nd\ne\n",
+                  "59114e43c645b6f12a7a0fa854d77338"
+                ],
+                [
+                  "01a1dea68f20-0000-cccccccccccccccc",
+                  [
+                    "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "a\nb\nc\nd\nE\n",
+                  "17cc9b721c9a604988486fc3e4493540"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea64cb8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "T",
+                  "299fbd1e5d3b959859ded73446fb8542"
+                ]
+              ]
+            },
+            "x": {}
+          }
+        ],
+        "tombstones": []
+      }
+    }
+  }
+}

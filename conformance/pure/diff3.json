@@ -1,0 +1,116 @@
+{
+  "name": "diff3",
+  "rules": [
+    "TX5"
+  ],
+  "description": "diff3 on lines as rules version 1 pins it. The runner also merges every case with a and b swapped and requires the same result (clean merges are symmetric).",
+  "cases": [
+    {
+      "fn": "diff3Merge",
+      "note": "edits two lines apart",
+      "input": {
+        "base": "a\nb\nc\n",
+        "a": "A\nb\nc\n",
+        "b": "a\nb\nC\n"
+      },
+      "expect": {
+        "clean": "A\nb\nC\n"
+      }
+    },
+    {
+      "fn": "diff3Merge",
+      "note": "the same line changed differently",
+      "input": {
+        "base": "a\nb\nc\n",
+        "a": "a\nX\nc\n",
+        "b": "a\nY\nc\n"
+      },
+      "expect": {
+        "conflict": true
+      }
+    },
+    {
+      "fn": "diff3Merge",
+      "note": "false conflict: the same edit",
+      "input": {
+        "base": "a\nb\nc\n",
+        "a": "a\nX\nc\n",
+        "b": "a\nX\nc\n"
+      },
+      "expect": {
+        "clean": "a\nX\nc\n"
+      }
+    },
+    {
+      "fn": "diff3Merge",
+      "note": "adjacent edits touch in the base: a conflict (pinned)",
+      "input": {
+        "base": "a\nb\nc\n",
+        "a": "a\nB\nc\n",
+        "b": "a\nb\nC\n"
+      },
+      "expect": {
+        "conflict": true
+      }
+    },
+    {
+      "fn": "diff3Merge",
+      "note": "only one side changed",
+      "input": {
+        "base": "a\nb\n",
+        "a": "a\nb\n",
+        "b": "a\nb\nc\n"
+      },
+      "expect": {
+        "clean": "a\nb\nc\n"
+      }
+    },
+    {
+      "fn": "diff3Merge",
+      "note": "two inserts at the same place",
+      "input": {
+        "base": "a\n",
+        "a": "a\nx\n",
+        "b": "a\ny\n"
+      },
+      "expect": {
+        "conflict": true
+      }
+    },
+    {
+      "fn": "diff3Merge",
+      "note": "two creations with no common version (base \"\") and equal texts",
+      "input": {
+        "base": "",
+        "a": "x\n",
+        "b": "x\n"
+      },
+      "expect": {
+        "clean": "x\n"
+      }
+    },
+    {
+      "fn": "diff3Merge",
+      "input": {
+        "base": "",
+        "a": "x\n",
+        "b": "y\n"
+      },
+      "expect": {
+        "conflict": true
+      }
+    },
+    {
+      "fn": "diff3Merge",
+      "note": "CJK lines",
+      "input": {
+        "base": "買牛奶\n買蛋\n買麵包\n",
+        "a": "買牛奶 兩瓶\n買蛋\n買麵包\n",
+        "b": "買牛奶\n買蛋\n買麵包 全麥\n"
+      },
+      "expect": {
+        "clean": "買牛奶 兩瓶\n買蛋\n買麵包 全麥\n"
+      }
+    }
+  ]
+}

@@ -1,0 +1,332 @@
+{
+  "name": "sy22-later-plain-purge-beats-a-conversion",
+  "rules": [
+    "SY63",
+    "SY71",
+    "SY62",
+    "TX1"
+  ],
+  "description": "A converts t into p while B, concurrently and later by stamp, purges t with no successor. The effective purge (SY63) is B's, so C's concurrent notes edit of t is not retargeted to p (retargeting goes to the effective successor only) and is gone with the purge (Q1). p keeps the notes the conversion wrote, whose base still resolves through t (TX1 links every successor a purge named).",
+  "replicas": {
+    "A": {
+      "device": "aaaaaaaaaaaaaaaa",
+      "clock": [
+        "2026-11-15T10:00:01.000Z",
+        "2026-11-15T10:00:05.000Z"
+      ],
+      "ids": []
+    },
+    "B": {
+      "device": "bbbbbbbbbbbbbbbb",
+      "clock": [
+        "2026-11-15T10:00:06.000Z"
+      ],
+      "ids": []
+    },
+    "C": {
+      "device": "cccccccccccccccc",
+      "clock": [
+        "2026-11-15T10:00:07.000Z"
+      ],
+      "ids": []
+    }
+  },
+  "steps": [
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "T",
+              "base": []
+            },
+            "notes": {
+              "text": "a\nb\nc\n",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:01.000Z",
+            "updated_at": "2026-11-15T10:00:01.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "deliver": {
+        "from": "A",
+        "to": "B",
+        "changes": "all"
+      }
+    },
+    {
+      "deliver": {
+        "from": "A",
+        "to": "C",
+        "changes": "all"
+      }
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "project",
+          "id": "p",
+          "v": {
+            "title": "T",
+            "notes": {
+              "text": "a\nb\nc\n",
+              "base": [
+                "$A.1"
+              ]
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "created_at": "2026-11-15T10:00:05.000Z"
+          }
+        },
+        {
+          "op": "purge",
+          "t": "task",
+          "id": "t",
+          "successor": {
+            "t": "project",
+            "id": "p"
+          }
+        }
+      ]
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "purge",
+          "t": "task",
+          "id": "t",
+          "successor": null
+        }
+      ]
+    },
+    {
+      "on": "C",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "notes": {
+              "text": "a\nb\nc\nd\n",
+              "base": [
+                "$A.1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "exchange_all": true
+    }
+  ],
+  "final": {
+    "converged": true,
+    "projection": {
+      "tasks": {},
+      "projects": {
+        "p": {
+          "title": "T",
+          "notes": "a\nb\nc\n",
+          "notes_versions": [
+            "$A.2"
+          ]
+        }
+      }
+    },
+    "state": {
+      "covers": [
+        [
+          "aaaaaaaaaaaaaaaa",
+          2,
+          "256df2ff39f6a30f327b59eea1b71532"
+        ],
+        [
+          "bbbbbbbbbbbbbbbb",
+          1,
+          "935e3df211ed6a6218b3abaf37172ac9"
+        ],
+        [
+          "cccccccccccccccc",
+          1,
+          "b630615f7f40b271027c2540cb411b8d"
+        ]
+      ],
+      "state": {
+        "checkpoints": [],
+        "cleared": [],
+        "hellos": {},
+        "positions": [],
+        "relations": [],
+        "retired": {},
+        "rows": [
+          {
+            "id": "t",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "a\nb\nc\n",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ],
+                [
+                  "01a1dea65c58-0000-cccccccccccccccc",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "a\nb\nc\nd\n",
+                  "b630615f7f40b271027c2540cb411b8d"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "T",
+                  "8cdf15daacc6d5e441b40715099a8b3c"
+                ]
+              ]
+            },
+            "x": {}
+          },
+          {
+            "id": "p",
+            "r": {
+              "created_at": [
+                [
+                  "2026-11-15T10:00:05.000Z",
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "256df2ff39f6a30f327b59eea1b71532"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "256df2ff39f6a30f327b59eea1b71532"
+                ]
+              ],
+              "title": [
+                [
+                  "T",
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  "256df2ff39f6a30f327b59eea1b71532"
+                ]
+              ]
+            },
+            "t": "project",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "a\nb\nc\n",
+                  "256df2ff39f6a30f327b59eea1b71532"
+                ]
+              ]
+            },
+            "x": {}
+          }
+        ],
+        "tombstones": [
+          {
+            "id": "t",
+            "purges": [
+              [
+                "01a1dea65488-0000-aaaaaaaaaaaaaaaa",
+                "256df2ff39f6a30f327b59eea1b71532",
+                {
+                  "id": "p",
+                  "t": "project"
+                }
+              ],
+              [
+                "01a1dea65870-0000-bbbbbbbbbbbbbbbb",
+                "935e3df211ed6a6218b3abaf37172ac9",
+                null
+              ]
+            ],
+            "t": "task"
+          }
+        ]
+      }
+    }
+  }
+}

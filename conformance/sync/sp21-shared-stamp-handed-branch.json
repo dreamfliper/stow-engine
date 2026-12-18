@@ -1,0 +1,619 @@
+{
+  "name": "sp21-shared-stamp-handed-branch",
+  "rules": [
+    "TX1",
+    "SP21",
+    "SP26",
+    "SY25"
+  ],
+  "description": "Found by a property test (P8, seed 1000079). B's change B.1 is the root of the losing title side, and it also wrote t's notes (same text). C, which shows the title split, edits t's notes: SP26 materializes the copy in the same change, so C.2 writes the copy's notes (x, as the copy showed them) and t's notes (q), one stamp on two entities of one lineage. A's concurrent z then outranks the B.1 side of t's notes, so t's C.2 goes to the copy as its handed branch (SP21): the copy shows its own C.2 and t's C.2 merged (q), under the one stamp C.2. B edits the copy on top of that. Under rules 3, TX1 resolved B.2's parent C.2 to the copy's own version only: t's C.2 stayed a head of the copy, conflicted with B.2 (both replace x) and split the copy again, showing q again. Rules 4: the stamp also names the versions with it that the copy displayed (its assigned set), so B.2 supersedes both. In the seed the edit on top was a conversion of the copy: the project showed the text, but the original's version was outside the project's history, so P8 counted it lost.",
+  "replicas": {
+    "A": {
+      "device": "aaaaaaaaaaaaaaaa",
+      "clock": [
+        "2026-11-15T10:00:01.000Z",
+        "2026-11-15T10:00:08.000Z"
+      ],
+      "ids": []
+    },
+    "B": {
+      "device": "bbbbbbbbbbbbbbbb",
+      "clock": [
+        "2026-11-15T10:00:05.000Z",
+        "2026-11-15T10:00:09.000Z"
+      ],
+      "ids": []
+    },
+    "C": {
+      "device": "cccccccccccccccc",
+      "clock": [
+        "2026-11-15T10:00:06.000Z",
+        "2026-11-15T10:00:07.000Z"
+      ],
+      "ids": []
+    }
+  },
+  "steps": [
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "T",
+              "base": []
+            },
+            "notes": {
+              "text": "x\n",
+              "base": []
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:01.000Z",
+            "updated_at": "2026-11-15T10:00:01.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "deliver": {
+        "from": "A",
+        "to": "B",
+        "changes": "all"
+      }
+    },
+    {
+      "deliver": {
+        "from": "A",
+        "to": "C",
+        "changes": "all"
+      }
+    },
+    {
+      "on": "B",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "TB",
+              "base": [
+                "$A.1"
+              ]
+            },
+            "notes": {
+              "text": "x\n",
+              "base": [
+                "$A.1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "on": "C",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "title": {
+              "text": "TC",
+              "base": [
+                "$A.1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "deliver": {
+        "from": "B",
+        "to": "C",
+        "changes": "all"
+      }
+    },
+    {
+      "check": "C",
+      "projection": {
+        "tasks": {
+          "t": {
+            "title": "TC",
+            "notes": "x\n",
+            "notes_versions": [
+              "$B.1"
+            ]
+          },
+          "=split(t,$B.1)": {
+            "title": "TB",
+            "notes": "x\n",
+            "notes_versions": [
+              "$B.1"
+            ]
+          }
+        },
+        "copies": [
+          {
+            "id": "=split(t,$B.1)",
+            "original": "t",
+            "root": "$B.1",
+            "fields": [
+              "title"
+            ],
+            "materialized": false,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "on": "C",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "=split(t,$B.1)",
+          "v": {
+            "title": {
+              "text": "TB",
+              "base": [
+                "$B.1"
+              ]
+            },
+            "notes": {
+              "text": "x\n",
+              "base": [
+                "$B.1"
+              ]
+            },
+            "bucket": {
+              "is_inbox": true,
+              "is_someday": false,
+              "scheduled_at": null,
+              "project_id": null
+            },
+            "section_id": null,
+            "area_id": null,
+            "due_at": null,
+            "life": {
+              "status": "open",
+              "completed_at": null
+            },
+            "deleted_at": null,
+            "created_at": "2026-11-15T10:00:01.000Z",
+            "updated_at": "2026-11-15T10:00:01.000Z",
+            "split_from": "t"
+          }
+        },
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "notes": {
+              "text": "q\n",
+              "base": [
+                "$B.1"
+              ]
+            }
+          }
+        }
+      ],
+      "note": "SP26: the copy's row as C shows it, and the edit of t, in one change"
+    },
+    {
+      "on": "A",
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "t",
+          "v": {
+            "notes": {
+              "text": "z\n",
+              "base": [
+                "$A.1"
+              ]
+            }
+          }
+        }
+      ],
+      "note": "A.2 (10:00:08) is later than B.1 (10:00:05): its side wins t's notes"
+    },
+    {
+      "exchange_all": true
+    },
+    {
+      "check": "B",
+      "projection": {
+        "tasks": {
+          "t": {
+            "title": "TC",
+            "notes": "z\n",
+            "notes_versions": [
+              "$A.2"
+            ]
+          },
+          "=split(t,$B.1)": {
+            "title": "TB",
+            "notes": "q\n",
+            "notes_versions": [
+              "$C.2"
+            ]
+          }
+        },
+        "copies": [
+          {
+            "id": "=split(t,$B.1)",
+            "original": "t",
+            "root": "$B.1",
+            "fields": [
+              "title",
+              "notes"
+            ],
+            "materialized": true,
+            "visible": true
+          }
+        ]
+      }
+    },
+    {
+      "on": "B",
+      "rules": 4,
+      "ops": [
+        {
+          "op": "set",
+          "t": "task",
+          "id": "=split(t,$B.1)",
+          "v": {
+            "notes": {
+              "text": "q\nmore\n",
+              "base": [
+                "$C.2"
+              ]
+            }
+          }
+        }
+      ],
+      "note": "C.2 names the copy's own version and t's, both displayed"
+    },
+    {
+      "check": "B",
+      "projection": {
+        "tasks": {
+          "t": {
+            "notes": "z\n"
+          },
+          "=split(t,$B.1)": {
+            "notes": "q\nmore\n",
+            "notes_versions": [
+              "$B.2"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "exchange_all": true
+    }
+  ],
+  "final": {
+    "converged": true,
+    "projection": {
+      "tasks": {
+        "t": {
+          "title": "TC",
+          "notes": "z\n",
+          "notes_versions": [
+            "$A.2"
+          ],
+          "conflicts": [
+            {
+              "id": "$B.1",
+              "with_task_id": "=split(t,$B.1)",
+              "fields": [
+                "title",
+                "notes"
+              ],
+              "partner_state": "active"
+            }
+          ]
+        },
+        "=split(t,$B.1)": {
+          "title": "TB",
+          "notes": "q\nmore\n",
+          "notes_versions": [
+            "$B.2"
+          ],
+          "conflicts": [
+            {
+              "id": "$B.1",
+              "with_task_id": "t",
+              "fields": [
+                "title",
+                "notes"
+              ],
+              "partner_state": "active"
+            }
+          ]
+        }
+      },
+      "copies": [
+        {
+          "id": "=split(t,$B.1)",
+          "original": "t",
+          "root": "$B.1",
+          "fields": [
+            "title",
+            "notes"
+          ],
+          "materialized": true,
+          "visible": true
+        }
+      ]
+    },
+    "state": {
+      "covers": [
+        [
+          "aaaaaaaaaaaaaaaa",
+          2,
+          "aef9b030fec94b13e80d37692189ab62"
+        ],
+        [
+          "bbbbbbbbbbbbbbbb",
+          2,
+          "b91484430fea1a313069e10749e44b40"
+        ],
+        [
+          "cccccccccccccccc",
+          2,
+          "a5da601e29842ad6b64235a49c152057"
+        ]
+      ],
+      "state": {
+        "checkpoints": [],
+        "cleared": [],
+        "hellos": {},
+        "positions": [],
+        "relations": [],
+        "retired": {},
+        "rows": [
+          {
+            "id": "a5dd14ff-aaea-8869-bf8a-7332998de184",
+            "r": {
+              "area_id": [
+                [
+                  null,
+                  "01a1dea65c58-0000-cccccccccccccccc",
+                  "a5da601e29842ad6b64235a49c152057"
+                ]
+              ],
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea65c58-0000-cccccccccccccccc",
+                  "a5da601e29842ad6b64235a49c152057"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea65c58-0000-cccccccccccccccc",
+                  "a5da601e29842ad6b64235a49c152057"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea65c58-0000-cccccccccccccccc",
+                  "a5da601e29842ad6b64235a49c152057"
+                ]
+              ],
+              "due_at": [
+                [
+                  null,
+                  "01a1dea65c58-0000-cccccccccccccccc",
+                  "a5da601e29842ad6b64235a49c152057"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea65c58-0000-cccccccccccccccc",
+                  "a5da601e29842ad6b64235a49c152057"
+                ]
+              ],
+              "section_id": [
+                [
+                  null,
+                  "01a1dea65c58-0000-cccccccccccccccc",
+                  "a5da601e29842ad6b64235a49c152057"
+                ]
+              ],
+              "split_from": [
+                [
+                  "t",
+                  "01a1dea65c58-0000-cccccccccccccccc",
+                  "a5da601e29842ad6b64235a49c152057"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea65c58-0000-cccccccccccccccc",
+                  "a5da601e29842ad6b64235a49c152057"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea65c58-0000-cccccccccccccccc",
+                  [
+                    "01a1dea65488-0000-bbbbbbbbbbbbbbbb"
+                  ],
+                  "x\n",
+                  "a5da601e29842ad6b64235a49c152057"
+                ],
+                [
+                  "01a1dea66428-0000-bbbbbbbbbbbbbbbb",
+                  [
+                    "01a1dea65c58-0000-cccccccccccccccc"
+                  ],
+                  "q\nmore\n",
+                  "b91484430fea1a313069e10749e44b40"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea65c58-0000-cccccccccccccccc",
+                  [
+                    "01a1dea65488-0000-bbbbbbbbbbbbbbbb"
+                  ],
+                  "TB",
+                  "a5da601e29842ad6b64235a49c152057"
+                ]
+              ]
+            },
+            "x": {}
+          },
+          {
+            "id": "t",
+            "r": {
+              "bucket": [
+                [
+                  {
+                    "is_inbox": true,
+                    "is_someday": false,
+                    "project_id": null,
+                    "scheduled_at": null
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "0121d32f2baa3f0c03fe3455d7b33cc8"
+                ]
+              ],
+              "created_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "0121d32f2baa3f0c03fe3455d7b33cc8"
+                ]
+              ],
+              "deleted_at": [
+                [
+                  null,
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "0121d32f2baa3f0c03fe3455d7b33cc8"
+                ]
+              ],
+              "life": [
+                [
+                  {
+                    "completed_at": null,
+                    "status": "open"
+                  },
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "0121d32f2baa3f0c03fe3455d7b33cc8"
+                ]
+              ],
+              "updated_at": [
+                [
+                  "2026-11-15T10:00:01.000Z",
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  "0121d32f2baa3f0c03fe3455d7b33cc8"
+                ]
+              ]
+            },
+            "t": "task",
+            "tx": {
+              "notes": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "x\n",
+                  "0121d32f2baa3f0c03fe3455d7b33cc8"
+                ],
+                [
+                  "01a1dea65488-0000-bbbbbbbbbbbbbbbb",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "x\n",
+                  "921eb00d4cbe95d6540bdbe3b552c75e"
+                ],
+                [
+                  "01a1dea65c58-0000-cccccccccccccccc",
+                  [
+                    "01a1dea65488-0000-bbbbbbbbbbbbbbbb"
+                  ],
+                  "q\n",
+                  "a5da601e29842ad6b64235a49c152057"
+                ],
+                [
+                  "01a1dea66040-0000-aaaaaaaaaaaaaaaa",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "z\n",
+                  "aef9b030fec94b13e80d37692189ab62"
+                ]
+              ],
+              "title": [
+                [
+                  "01a1dea644e8-0000-aaaaaaaaaaaaaaaa",
+                  [],
+                  "T",
+                  "0121d32f2baa3f0c03fe3455d7b33cc8"
+                ],
+                [
+                  "01a1dea65488-0000-bbbbbbbbbbbbbbbb",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "TB",
+                  "921eb00d4cbe95d6540bdbe3b552c75e"
+                ],
+                [
+                  "01a1dea65870-0000-cccccccccccccccc",
+                  [
+                    "01a1dea644e8-0000-aaaaaaaaaaaaaaaa"
+                  ],
+                  "TC",
+                  "fc783c681b45d155007bdef8a1d337ad"
+                ]
+              ]
+            },
+            "x": {}
+          }
+        ],
+        "tombstones": []
+      }
+    }
+  }
+}
