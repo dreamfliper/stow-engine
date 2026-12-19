@@ -44,6 +44,27 @@ title or notes cannot be merged. The second version appears as a separate task n
 It has its own ID, which every device derives independently from the original task ID and the stamp of
 the first divergent edit on that branch.
 
+## Prior art
+
+[Automerge](https://docs.rs/automerge/latest/automerge/) is a close reference point. Suppose two devices
+rename the same task while offline. If the title is a string in an Automerge map, a normal read returns one
+value and `ReadDoc::get_all()` exposes both concurrent values. In Stow, the to-do schema turns the two
+titles into linked tasks. The user can inspect either version and keep one or both.
+
+For collaborative editing, Automerge also has a text type. Other Rust libraries include
+[Yrs](https://docs.rs/yrs/latest/yrs/), a Yjs-compatible implementation with shared rich text, and
+[Loro](https://docs.rs/loro/latest/loro/), which supports rich text and movable lists.
+
+Stow records each save of a notes field as a whole text version with links to the versions the editor saw.
+The [version graph](crates/engine/src/text.rs) supplies the common base for a line-by-line three-way merge.
+Two devices can edit different lines and get a single note back. Incompatible edits to the same line can
+produce a second task.
+
+[diffy](https://docs.rs/diffy/latest/diffy/) offers three-way text merging in Rust. Stow has its
+[own implementation](crates/engine/src/diff3.rs) so every replica uses the same tie-breaking rules when
+matching repeated lines. Its treatment of overlapping edits follows section 3 of Khanna, Kunal and Pierce’s
+[*A Formal Investigation of Diff3*](https://www.cis.upenn.edu/~bcpierce/papers/diff3-short.pdf).
+
 ## A schema
 
 A schema names the entity kinds, the text fields and the relations, says how each register is stored, and reads
