@@ -38,11 +38,24 @@ through. The app and its SQLite store are not here.
   text history below it, and held change bodies may be pruned. Both scans run in pages.
 - **Order keys.** Fractional keys for list order, and the choice of which items of a reordered list keep their key.
 
-The engine does not decide what a row shows. That is the schema's `project`: a pure function of the state.
-[Stow's projection](crates/todo/src/project.rs) preserves both versions when concurrent edits to a task's
-title or notes cannot be merged. The second version appears as a separate task next to the original.
-It has its own ID, which every device derives independently from the original task ID and the stamp of
-the first divergent edit on that branch.
+## Why build another merge engine?
+
+We wanted to control what happens **after** a conflict. Existing CRDT libraries could provide the building
+blocks. The question we needed to answer for Stow was which task should receive the next edit.
+
+Imagine a phone and a laptop change the same line of a task’s notes while offline. A tablet receives both
+edits. In this example, the edits conflict and [Stow’s task schema](crates/todo/src/project.rs) shows the laptop’s version on the
+original task and the phone’s version as a separate, editable task beside it.
+
+The phone still sees one task. You keep typing on it. When those edits reach the tablet, they belong to
+the copy, even though the phone sent them under the original task ID.
+
+We built the engine to track which text versions each edit was based on. The schema uses that history to
+route later edits and derive a stable ID for the copy from the original task ID and the first divergent
+edit on its branch. Every device can do this independently, without asking a server to order the edits.
+
+The [three-device test case](conformance/sync/sp10-redirect-unaware-device-continues.json) shows how
+the copy keeps its ID across successive edits and how all three devices converge.
 
 ## Prior art
 
