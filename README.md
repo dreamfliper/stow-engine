@@ -1,8 +1,13 @@
 # stow-engine
 
-The merge engine of Stow, a local-first task manager in the manner of Things. Every device holds a full replica and
-works without a server. What a device shows is a pure function of the set of changes it has delivered: arrival
-order, batching and transport do not change it.
+[Stow](https://stow.stow-relay-do.workers.dev/) is a local-first task manager built on this Rust merge engine.
+You can edit a task on your phone and its checklist on your laptop while both are offline. When the devices
+sync, each merges the changes locally. The optional relay passes changes between devices.
+
+[See Stow on desktop and mobile](https://stow.stow-relay-do.workers.dev/#planner)
+
+Every device holds a full replica and works without a server. What a device shows is a pure function of the
+set of changes it has delivered. Arrival order, batching and transport do not change it.
 
 This repository holds the engine, the schema Stow runs on it, and an optional relay that devices can sync
 through. The app and its SQLite store are not here.
@@ -34,9 +39,10 @@ through. The app and its SQLite store are not here.
 - **Order keys.** Fractional keys for list order, and the choice of which items of a reordered list keep their key.
 
 The engine does not decide what a row shows. That is the schema's `project`: a pure function of the state.
-Stow's projection is in `crates/todo/src/project.rs`; its main rule is that text which cannot be merged is never
-dropped and never shown as conflict markers: the losing side becomes a copy of the task, with an id every device
-derives identically.
+[Stow's projection](crates/todo/src/project.rs) preserves both versions when concurrent edits to a task's
+title or notes cannot be merged. The second version appears as a separate task next to the original.
+It has its own ID, which every device derives independently from the original task ID and the stamp of
+the first divergent edit on that branch.
 
 ## A schema
 
