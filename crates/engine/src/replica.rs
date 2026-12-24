@@ -6,11 +6,12 @@
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use serde_json::json;
 
 use super::causal::{CausalIndex, Frontier, Past, Readiness, Summary, covered_by, readiness_of, summary_to_json};
-use super::change::{Body, Cid, Cut, Dep, Envelope, Header, Op};
+use super::change::{Body, BodyCodec, ChangeError, Cid, Cut, Dep, Envelope, Header, Op};
 use super::hlc::{ClockExhausted, DeviceId, Hlc, Stamp};
 use super::register::{TextVersion, canonical_json};
 use super::schema::{Kind, Schema};
@@ -244,6 +245,8 @@ pub struct Replica<S: Schema, L: Log = MemLog> {
     gc: bool,
     /// The calls made since `take_calls`, when they are recorded (`record_calls`).
     calls: Option<Vec<Recorded<S>>>,
+    /// The application's body encoding (`set_codec`); none: `json-v1`.
+    codec: Option<Arc<dyn BodyCodec>>,
 }
 
 /// What GC-1's stability needs: the members (§4.6) other than this device, with their delivered tips.
@@ -424,6 +427,17 @@ impl<S: Schema> Replica<S> {
         out
     }
 
+    /// The held changes that were not delivered for their encoding or rules (`Unsupported`) are buffered again and
+    /// offered for delivery: what a caller does after `set_codec` gave this replica the means to read them.
+    /// Returns how many were delivered.
+    pub fn reoffer(&mut self, pt: u64) -> usize {
+        let again: Vec<Cid> = self.log.status.iter().filter(|(c, s)| **s == HeldStatus::Unsupported && self.log.held.contains_key(c)).map(|(c, _)| *c).collect();
+        for c in &again {
+            self.log.set_status(c, HeldStatus::Buffered, None);
+        }
+        self.deliver_ready(pt)
+    }
+
     /// §12.4: every known change not in the `prev`-closure of the peer summary's tips, in `(device, dseq, cid)`
     /// order.
     pub fn missing_for(&self, peer: &Summary) -> Missing {
@@ -546,7 +560,7 @@ impl<S: Schema> Replica<S> {
                 }
             }
         }
-        self.log.held.keys().filter(|c| unseen(c)).any(|c| self.log.held[c].decode_body::<S>().ok().flatten().is_none_or(|b| !b.ops.is_empty()))
+        self.log.held.keys().filter(|c| unseen(c)).any(|c| self.decode(&self.log.held[c]).ok().flatten().is_none_or(|b| !b.ops.is_empty()))
     }
 
     /// The stable frontier (Baquero et al.'s `low`) as a summary: per device, the stable changes with no stable
@@ -589,7 +603,22 @@ impl<S: Schema, L: Log> Replica<S, L> {
     /// A replica over a log that already holds what `state` was computed from: `tip` and `next_dseq` are this
     /// device's, as the caller read them (`Replica::restore` checks them for the log in memory).
     pub fn with_log(device: DeviceId, hlc: Hlc, next_dseq: u64, tip: Option<Cid>, log: L, state: State<S>) -> Replica<S, L> {
-        Replica { device, hlc, next_dseq, tip, log, state, gc: true, calls: None }
+        Replica { device, hlc, next_dseq, tip, log, state, gc: true, calls: None, codec: None }
+    }
+
+    /// From now on this replica seals its changes through `codec` and reads the bodies the codec opens; `None`:
+    /// `json-v1` again. A change already held as unsupported stays so until `reoffer` (or the store's own).
+    pub fn set_codec(&mut self, codec: Option<Arc<dyn BodyCodec>>) {
+        self.codec = codec;
+    }
+
+    pub fn codec(&self) -> Option<&Arc<dyn BodyCodec>> {
+        self.codec.as_ref()
+    }
+
+    /// `Envelope::decode_body_with` this replica's codec.
+    pub fn decode(&self, env: &Envelope) -> Result<Option<Body<S>>, ChangeError> {
+        env.decode_body_with(self.codec.as_deref())
     }
 
     /// From now on every call that changes this replica is kept (`Call`) until `take_calls` fetches it. A clone
@@ -692,10 +721,10 @@ impl<S: Schema, L: Log> Replica<S, L> {
                 deps.push(Dep { device: dev, dseq: n, cid: c });
             }
         }
-        let env = Envelope::seal(self.device, self.next_dseq, self.tip, deps, stamp, body);
+        let env = Envelope::seal_with(self.codec.as_deref(), self.device, self.next_dseq, self.tip, deps, stamp, body);
         self.log.hold(env.clone());
         // Ready by construction: prev is the tip and every dep is delivered.
-        if let Ok(Some(b)) = env.decode_body() {
+        if let Ok(Some(b)) = self.decode(&env) {
             self.deliver(&env.header(), &b, pt, false);
         } else {
             self.log.set_status(&env.cid, HeldStatus::Unsupported, None);
@@ -750,7 +779,7 @@ impl<S: Schema, L: Log> Replica<S, L> {
                 match self.log.readiness(&h) {
                     Readiness::Waiting => {}
                     Readiness::Corrupt(e) => self.log.set_status(&c, HeldStatus::Corrupt, Some(e)),
-                    Readiness::Ready => match env.decode_body() {
+                    Readiness::Ready => match self.decode(&env) {
                         Ok(None) => self.log.set_status(&c, HeldStatus::Unsupported, None),
                         Err(e) => self.log.set_status(&c, HeldStatus::Corrupt, Some(e.code().to_string())),
                         Ok(Some(body)) => {

@@ -427,6 +427,42 @@ mod tests {
     }
 
     #[test]
+    fn replicas_with_a_codec_converge_and_one_without_it_holds_the_changes() {
+        use crate::replica::HeldStatus;
+        use crate::testkit::Flip;
+        use std::sync::Arc;
+        let dev = |n| DeviceId::new(n).unwrap();
+        let (mut a, mut b, mut c): (Replica, Replica, Replica) = (Replica::new(dev(1)), Replica::new(dev(2)), Replica::new(dev(3)));
+        // Device 1 wrote before it had a codec: that change stays json-v1 and is read by all.
+        let e0 = a.author(vec![Op::Hello, set("t1", "title", text("one", &[]))], 10).unwrap();
+        a.set_codec(Some(Arc::new(Flip(1))));
+        b.set_codec(Some(Arc::new(Flip(1))));
+        let e1 = a.author(vec![set("t1", "title", text("two", &[e0.hlc]))], 20).unwrap();
+        assert_eq!((e0.enc.as_str(), e1.enc.as_str()), ("json-v1", "flip-v1+json-v1"));
+        assert_eq!(b.receive([e1.clone(), e0.clone()], 30).delivered, 2);
+        let f1 = b.author(vec![Op::Hello, set("t2", "title", text("other", &[]))], 40).unwrap();
+        assert_eq!(a.receive([f1.clone()], 50).delivered, 1);
+        assert_eq!(a.canonical_state(), b.canonical_state());
+        assert!(a.needs_ack(60 + 1000, 1000), "a change with ops of device 2 is not acknowledged yet");
+        // Device 3 has no codec: it delivers the json-v1 change, holds the others (the second waits behind the
+        // first, which it depends on) and still forwards them.
+        assert_eq!(c.receive([e0.clone(), e1.clone(), f1.clone()], 60).delivered, 1);
+        assert_eq!((c.status(&e1.cid), c.status(&f1.cid)), (Some(HeldStatus::Unsupported), Some(HeldStatus::Buffered)));
+        assert_eq!(c.error(&e1.cid), None);
+        // Given the codec later, it delivers what it held.
+        c.set_codec(Some(Arc::new(Flip(1))));
+        assert_eq!(c.status(&e1.cid), Some(HeldStatus::Unsupported));
+        assert_eq!(c.reoffer(65), 2);
+        assert_eq!(c.canonical_state(), a.canonical_state());
+        let mut c = Replica::new(dev(3));
+        c.receive([e0.clone(), e1.clone(), f1.clone()], 60);
+        let mut d: Replica = Replica::new(dev(4));
+        d.set_codec(Some(Arc::new(Flip(1))));
+        assert_eq!(d.receive(c.missing_for(&d.summary()).changes, 70).delivered, 3);
+        assert_eq!(d.canonical_state(), a.canonical_state());
+    }
+
+    #[test]
     fn a_change_writes_exactly_the_parts_its_keys_name() {
         use super::super::register::{PositionKey, RelationKey};
         let dev = |n| DeviceId::new(n).unwrap();

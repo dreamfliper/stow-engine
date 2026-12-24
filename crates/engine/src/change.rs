@@ -23,6 +23,22 @@ use super::schema::{Kind, Schema, Slot};
 pub const ENVELOPE_V: u64 = 1;
 /// The body encoding (§6.1).
 pub const ENC_JSON_V1: &str = "json-v1";
+
+/// A body encoding layered over `json-v1` (§6.1), supplied by the application: the engine gives it the `json-v1`
+/// bytes and gets the bytes that travel. An encrypting codec keeps a body from every transport and relay; the
+/// engine holds no cipher and no key. `clear` is the canonical JSON of the envelope's other hashed fields
+/// (`Envelope::clear_bytes`), which a transport can read but must not be able to move a body between: a codec
+/// should bind it (an AEAD's associated data).
+pub trait BodyCodec: fmt::Debug + Send + Sync {
+    /// The `enc` of the changes this codec writes: 1-32 printable ASCII characters, not `json-v1`.
+    fn enc(&self) -> &str;
+    /// The body bytes of a new change, from its `json-v1` bytes. At most `MAX_BODY_BYTES` for a change every
+    /// receiver takes: the caller leaves room for what the codec adds.
+    fn encode(&self, clear: &[u8], json: &[u8]) -> Vec<u8>;
+    /// The `json-v1` bytes of a received body with that `enc`. `None`: not this codec's, or it cannot be opened
+    /// (another key, altered bytes); the change is then held and forwarded, not delivered.
+    fn decode(&self, enc: &str, clear: &[u8], body: &[u8]) -> Option<Vec<u8>>;
+}
 /// Limits of §14 that a replica can check on its own.
 pub const MAX_BODY_BYTES: usize = 1 << 20;
 pub const MAX_DEPS: usize = 64;
@@ -131,6 +147,13 @@ impl Envelope {
         })
     }
 
+    /// What a `BodyCodec` binds a body to: the canonical JSON of the hashed fields without `body`.
+    pub fn clear_bytes(&self) -> Vec<u8> {
+        let mut v = self.hashed_json();
+        v.as_object_mut().expect("an object").remove("body");
+        canonical_json(&v).into_bytes()
+    }
+
     /// SY32: the content id these fields hash to.
     pub fn compute_cid(&self) -> Cid {
         Cid::of(canonical_json(&self.hashed_json()).as_bytes())
@@ -220,10 +243,24 @@ impl Envelope {
     /// held and forwarded but not delivered (a newer `v`, encoding or rules version, SY80); `Err` = malformed
     /// under rules this engine supports (held as corrupt, never delivered).
     pub fn decode_body<S: Schema>(&self) -> Result<Option<Body<S>>, ChangeError> {
-        if self.v != ENVELOPE_V || self.enc != ENC_JSON_V1 {
+        self.decode_body_with(None)
+    }
+
+    /// `decode_body` with the application's codec for the encodings it knows. A body the codec cannot open is
+    /// `Ok(None)`, like any encoding this engine does not know; what it opens is then read as `json-v1`.
+    pub fn decode_body_with<S: Schema>(&self, codec: Option<&dyn BodyCodec>) -> Result<Option<Body<S>>, ChangeError> {
+        if self.v != ENVELOPE_V {
             return Ok(None);
         }
         let bytes = base64_decode(&self.body).ok_or_else(|| ChangeError::BadBody("not base64".into()))?;
+        let bytes = if self.enc == ENC_JSON_V1 {
+            bytes
+        } else {
+            match codec.and_then(|c| c.decode(&self.enc, &self.clear_bytes(), &bytes)) {
+                Some(json) => json,
+                None => return Ok(None),
+            }
+        };
         let v: Value = serde_json::from_slice(&bytes).map_err(|e| ChangeError::BadBody(format!("not JSON: {e}")))?;
         let rules = v.get("rules").and_then(Value::as_u64).ok_or_else(|| ChangeError::BadBody("rules".into()))?;
         if rules > S::RULES {
@@ -237,11 +274,22 @@ impl Envelope {
     }
 
     /// Builds and seals an envelope for `body` (the author side): canonical body JSON, base64, cid.
-    pub fn seal<S: Schema>(device: DeviceId, dseq: u64, prev: Option<Cid>, mut deps: Vec<Dep>, hlc: Stamp, body: &Body<S>) -> Envelope {
+    pub fn seal<S: Schema>(device: DeviceId, dseq: u64, prev: Option<Cid>, deps: Vec<Dep>, hlc: Stamp, body: &Body<S>) -> Envelope {
+        Envelope::seal_with(None, device, dseq, prev, deps, hlc, body)
+    }
+
+    /// `seal` through the application's codec: `enc` is the codec's and the body is what it made of the canonical
+    /// body JSON. The `cid` covers those bytes, so no rule changes.
+    pub fn seal_with<S: Schema>(codec: Option<&dyn BodyCodec>, device: DeviceId, dseq: u64, prev: Option<Cid>, mut deps: Vec<Dep>, hlc: Stamp, body: &Body<S>) -> Envelope {
         deps.sort();
         deps.dedup();
-        let encoded = base64_encode(canonical_json(&body.to_json()).as_bytes());
-        let mut env = Envelope { v: ENVELOPE_V, cid: Cid([0; 16]), device, dseq, prev, deps, hlc, enc: ENC_JSON_V1.into(), body: encoded };
+        let json = canonical_json(&body.to_json());
+        let enc = codec.map_or(ENC_JSON_V1, |c| c.enc()).to_string();
+        let mut env = Envelope { v: ENVELOPE_V, cid: Cid([0; 16]), device, dseq, prev, deps, hlc, enc, body: String::new() };
+        env.body = match codec {
+            Some(c) => base64_encode(&c.encode(&env.clear_bytes(), json.as_bytes())),
+            None => base64_encode(json.as_bytes()),
+        };
         env.cid = env.compute_cid();
         env
     }
@@ -639,7 +687,7 @@ pub fn base64_decode(s: &str) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testkit::{Body, Demo, EntityType, Op, RULES, TextField};
+    use crate::testkit::{Body, Demo, EntityType, Flip, Op, RULES, TextField};
 
     #[test]
     fn base64_matches_rfc_4648_vectors() {
@@ -765,6 +813,37 @@ mod tests {
         assert_eq!(Cid::parse("5d41402abc4b2a76b9719d911017c59"), None);
         // md5("hello") is the spec example's cid; sha256("hello")[..16] is what Cid::of gives.
         assert_eq!(Cid::of(b"hello").to_string(), "2cf24dba5fb0a30e26e83b2ac5b9e29e");
+    }
+
+    #[test]
+    fn a_codec_writes_its_encoding_and_only_it_reads_the_body() {
+        let dev = DeviceId::parse("9f3e1a2b3c4d5e6f").unwrap();
+        let stamp = Stamp::parse("01a1deb4724b-0000-9f3e1a2b3c4d5e6f").unwrap();
+        let body = Body::new(vec![Op::Hello]);
+        let env = Envelope::seal_with(Some(&Flip(7)), dev, 1, None, vec![], stamp, &body);
+        assert_eq!(env.enc, "flip-v1+json-v1");
+        assert_ne!(env.body, sample().body);
+        // The shape check and the cid are those of any change: a relay stores it without the codec.
+        let back = Envelope::from_json(&env.to_json()).unwrap();
+        assert_eq!(back, env);
+        assert_eq!(back.decode_body_with::<Demo>(Some(&Flip(7))).unwrap(), Some(body.clone()));
+        // Without the codec, or with one that cannot open it: held and forwarded, not corrupt.
+        assert_eq!(back.decode_body::<Demo>().unwrap(), None);
+        assert_eq!(back.decode_body_with::<Demo>(Some(&Flip(8))).unwrap(), None);
+        // The body is bound to the clear fields: under another header it does not open.
+        let mut moved = env.clone();
+        moved.dseq = 2;
+        moved.prev = Some(env.cid);
+        moved.cid = moved.compute_cid();
+        assert_eq!(moved.decode_body_with::<Demo>(Some(&Flip(7))).unwrap(), None);
+        // What the codec opens is read as json-v1: a body that is not is corrupt.
+        let mut bad = env.clone();
+        bad.body = base64_encode(&Flip(7).encode(&bad.clear_bytes(), b"{"));
+        bad.cid = bad.compute_cid();
+        assert_eq!(bad.decode_body_with::<Demo>(Some(&Flip(7))).unwrap_err().code(), "BAD_BODY");
+        // A json-v1 change is read with or without a codec.
+        assert_eq!(sample().decode_body_with::<Demo>(Some(&Flip(7))).unwrap(), Some(body));
+        assert!(!String::from_utf8(env.clear_bytes()).unwrap().contains("body"));
     }
 
     fn sample() -> Envelope {

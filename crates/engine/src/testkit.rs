@@ -90,3 +90,24 @@ pub type Keys = crate::change::Keys<Demo>;
 pub type State = crate::state::State<Demo>;
 pub type EntityKey = crate::state::EntityKey<Demo>;
 pub type Replica = crate::replica::Replica<Demo>;
+
+/// A codec for the tests: it flips every bit and puts a checksum of the clear fields in front.
+#[derive(Debug)]
+pub struct Flip(pub u8);
+
+impl super::change::BodyCodec for Flip {
+    fn enc(&self) -> &str {
+        "flip-v1+json-v1"
+    }
+
+    fn encode(&self, clear: &[u8], json: &[u8]) -> Vec<u8> {
+        let mut out = vec![clear.iter().fold(self.0, |a, b| a ^ b)];
+        out.extend(json.iter().map(|b| !b));
+        out
+    }
+
+    fn decode(&self, enc: &str, clear: &[u8], body: &[u8]) -> Option<Vec<u8>> {
+        let (sum, rest) = body.split_first()?;
+        (enc == self.enc() && *sum == clear.iter().fold(self.0, |a, b| a ^ b)).then(|| rest.iter().map(|b| !b).collect())
+    }
+}

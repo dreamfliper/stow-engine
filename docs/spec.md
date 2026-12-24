@@ -182,7 +182,8 @@ BK1's four fields stay one register, so no merge can produce `is_inbox && projec
 }
 ```
 
-- `enc`: `json-v1` = UTF-8 JSON as in §6.2. A later `aead-v1+json-v1` would mean the body is ciphertext of a `json-v1` body. `cid` covers the encoded bytes, so encryption changes no rule.
+- `enc`: `json-v1` = UTF-8 JSON as in §6.2. Any other `enc` is an application's encoding layered over `json-v1`, for instance `aead-v1+json-v1` for a body that is ciphertext of a `json-v1` body. `cid` covers the encoded bytes, so such an encoding changes no rule.
+- The engine has no cipher and no key. The application gives a replica a `BodyCodec` (`crates/engine/src/change.rs`): it names its `enc`, turns the `json-v1` bytes of a new change into the body bytes, and turns a received body with that `enc` back. It is also given the canonical JSON of `{v, device, dseq, prev, deps, hlc, enc}` and should bind the body to it (an AEAD's associated data), so that a transport cannot move a body under another header. A body no codec opens (no codec, another key, altered bytes) is held and forwarded like any unknown encoding (SY80), never marked corrupt. A replica reads `json-v1` changes with or without a codec. The codec's bytes count against the body limit (§14).
 - `deps`, `prev`, `dseq` and `hlc` stay in clear text so that any transport (or a relay that never decrypts) can compute summaries and order pages. Under E2EE this leaks activity metadata, which is recorded in §21.
 
 ### 6.2 Body (`json-v1`)
