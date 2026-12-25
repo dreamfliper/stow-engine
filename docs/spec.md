@@ -339,7 +339,7 @@ A later edit of the task writes real values, which then need no repair. Since no
 
 - **SY75** Rollover is never written. `device.local_day` is set by `rollover(today)`. An active, open task with `scheduled_at < local_day` is returned with `scheduled_at = local_day`. Projects never roll (RO2).
 - **SY76** `rollover` returns the count of tasks whose displayed date changed. If it is positive it emits `Change { origin: Local, touched: [Tasks] }` with no op and no file write.
-- **SY77** A mutation that writes `bucket` writes the displayed date.
+- **SY77** A mutation that writes `bucket` writes the displayed date. Exception: when it chooses no date or list and the task stays overdue (a project move, the first write of a conflict copy), it writes the planned day, so the task stays overdue. Closing or trashing an overdue task writes the displayed date and keeps the planned day beside it in the register `frozen` (outside the catalogue, kept by SY48); a reopen or a restore in place writes the planned day back. An import writes the days of its file. This is what a device writes, not how changes merge, so it needs no new `rules` version (SY80).
 - Why: written rollover would be N identical writes a day and cross time zones. As a display rule it cannot conflict.
 
 ### 7.12 Settings
